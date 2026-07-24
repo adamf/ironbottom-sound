@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Ironbottom Sound — The Naval Battles for Guadalcanal</title>
+<style>
+:root{
+  --water:#081420; --water2:#0b1b2c; --chart:#16334a; --panel:#0d1826; --panel2:#111f30;
+  --edge:#1d3550; --usn:#71b1f2; --ijn:#ff7a5c; --amber:#ffcf7d; --parch:#e8dcc0;
+  --dim:#7c93a8; --dimmer:#4a6076;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0; padding:0; height:100%; background:var(--water); color:var(--parch);
+  font-family:-apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; overscroll-behavior:none;}
+#app{display:flex; flex-direction:column; height:100%;}
+header{padding:10px 14px 6px; border-bottom:1px solid var(--edge); background:linear-gradient(180deg,#0c1a2a,#081420);}
+header h1{margin:0; font-size:15px; font-weight:800; letter-spacing:.34em; text-transform:uppercase;
+  font-family:"Avenir Next Condensed","Arial Narrow","Helvetica Neue",sans-serif; color:var(--parch);}
+header h1 .sub{color:var(--dim); font-weight:600; letter-spacing:.22em; font-size:10px; display:block; margin-top:3px;}
+#tabs{display:flex; gap:6px; overflow-x:auto; padding:8px 12px; background:#0a1522; border-bottom:1px solid var(--edge);
+  scrollbar-width:none;}
+#tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto; border:1px solid var(--edge); background:var(--panel); color:var(--dim);
+  font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.06em;
+  padding:8px 11px; border-radius:3px; cursor:pointer; white-space:nowrap;}
+.tab .d{display:block; font-size:9px; color:var(--dimmer); margin-top:3px; letter-spacing:.04em;}
+.tab.on{background:#14283e; color:var(--amber); border-color:#3a5a7d;}
+.tab.on .d{color:var(--dim)}
+#main{flex:1; display:flex; min-height:0;}
+#stage{flex:1; position:relative; min-width:0; background:var(--water);}
+canvas{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:grab;}
+canvas.drag{cursor:grabbing}
+#battleTitle{position:absolute; top:8px; left:0; right:0; text-align:center; pointer-events:none;}
+#battleTitle .n{font:800 13px/1.2 "Avenir Next Condensed","Arial Narrow",sans-serif; letter-spacing:.28em; text-transform:uppercase; color:var(--parch); text-shadow:0 1px 4px #000;}
+#battleTitle .dt{font:600 10px/1.6 ui-monospace,Menlo,monospace; color:var(--dim); letter-spacing:.14em;}
+#hint{position:absolute; top:52px; left:0; right:0; text-align:center; font:500 10px/1 ui-monospace,Menlo,monospace;
+  color:var(--dimmer); letter-spacing:.08em; pointer-events:none; transition:opacity 1s;}
+#legend{position:absolute; right:10px; top:8px; font:600 10px/1.7 ui-monospace,Menlo,monospace; letter-spacing:.05em;
+  background:rgba(8,20,32,.72); border:1px solid var(--edge); border-radius:3px; padding:6px 9px; pointer-events:none;}
+.sw{display:inline-block; width:14px; height:4px; border-radius:2px; vertical-align:middle; margin-right:6px;}
+#ctrl{position:absolute; left:0; right:0; bottom:0; background:linear-gradient(0deg, rgba(6,14,23,.94) 60%, rgba(6,14,23,0));
+  padding:26px 10px 10px;}
+#scrubwrap{position:relative; height:22px; margin:0 4px 6px;}
+#ticks{position:absolute; inset:8px 0 8px; pointer-events:none;}
+.tick{position:absolute; top:0; bottom:0; width:2px; border-radius:1px;}
+.tick.an{background:rgba(255,207,125,.45)} .tick.sk{background:rgba(255,122,92,.8)}
+#scrub{-webkit-appearance:none; appearance:none; position:absolute; inset:0; width:100%; margin:0; background:transparent;}
+#scrub::-webkit-slider-runnable-track{height:4px; background:var(--chart); border-radius:2px; margin-top:9px;}
+#scrub::-webkit-slider-thumb{-webkit-appearance:none; width:16px; height:16px; border-radius:50%;
+  background:var(--amber); border:2px solid #0a1522; margin-top:-6px; box-shadow:0 0 6px rgba(255,207,125,.6);}
+#scrub::-moz-range-track{height:4px; background:var(--chart); border-radius:2px;}
+#scrub::-moz-range-thumb{width:14px; height:14px; border-radius:50%; background:var(--amber); border:2px solid #0a1522;}
+#bar{display:flex; align-items:center; gap:6px; flex-wrap:wrap;}
+.btn{border:1px solid var(--edge); background:var(--panel2); color:var(--parch); border-radius:3px;
+  font:700 12px/1 ui-monospace,Menlo,monospace; padding:9px 12px; cursor:pointer; letter-spacing:.04em; min-height:34px;}
+.btn:active{background:#1a3050}
+.btn.small{font-size:10px; color:var(--dim); padding:9px 9px;}
+#clock{font:800 17px/1 ui-monospace,Menlo,monospace; color:var(--amber); letter-spacing:.1em; margin-left:auto;
+  text-shadow:0 0 8px rgba(255,207,125,.35); min-width:74px; text-align:right;}
+#clock .z{font-size:9px; color:var(--dim); letter-spacing:.14em; display:block; text-align:right;}
+#side{width:340px; border-left:1px solid var(--edge); background:var(--panel); display:flex; flex-direction:column; min-height:0;}
+#info{padding:12px 14px; border-bottom:1px solid var(--edge);}
+#info .forces{font:600 10px/1.6 ui-monospace,Menlo,monospace; color:var(--dim); letter-spacing:.05em; margin-bottom:6px;}
+#info .blurb{font-size:12.5px; line-height:1.55; color:#c9d4de;}
+#loghead{padding:8px 14px 4px; font:700 10px/1 ui-monospace,Menlo,monospace; letter-spacing:.22em; color:var(--dim);}
+#log{flex:1; overflow-y:auto; padding:2px 12px 14px; font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;}
+.ev{padding:7px 8px; margin:5px 0; border-left:2px solid var(--edge); background:rgba(255,255,255,.02); border-radius:0 3px 3px 0;
+  animation:evin .5s ease;}
+.ev .t{color:var(--amber); font-weight:700; margin-right:7px;}
+.ev.sk{border-left-color:var(--ijn);} .ev.sk .t{color:var(--ijn);}
+.ev p{margin:2px 0 0; color:#c2cdd8;}
+@keyframes evin{from{opacity:0; transform:translateX(-4px)} to{opacity:1; transform:none}}
+@media (prefers-reduced-motion: reduce){ .ev{animation:none} }
+@media (max-width: 880px){
+  #main{flex-direction:column;}
+  #stage{flex:0 0 58vh;}
+  #side{width:auto; flex:1; border-left:none; border-top:1px solid var(--edge);}
+  #legend{font-size:9px; padding:5px 7px;}
+  header h1{font-size:13px; letter-spacing:.26em;}
+  #info .blurb{font-size:12px;}
+  #shipcard{left:8px; right:8px; width:auto; bottom:96px; max-height:36%; overflow-y:auto; padding:10px 12px;}
+  #shipcard .note{font-size:11px;}
+  #moment{width:94%; bottom:96px; max-height:52%; overflow-y:auto; padding:12px 13px 10px;}
+  #moment p{font-size:11.5px;}
+}
+html,body{overscroll-behavior:none;}
+#moment{position:absolute; left:50%; bottom:88px; transform:translateX(-50%); width:min(480px,88%);
+  background:linear-gradient(180deg,#15243a,#0e1a2c); border:1px solid #3a5a80; border-left:3px solid var(--amber);
+  border-radius:8px; padding:14px 16px 12px; box-shadow:0 12px 40px rgba(0,0,0,0.6); z-index:30;
+  opacity:0; pointer-events:none; transition:opacity .35s, transform .35s;}
+#moment.on{opacity:1; pointer-events:auto; transform:translateX(-50%) translateY(-4px);}
+#moment .mk{font:700 9px ui-monospace,Menlo,monospace; letter-spacing:.22em; color:var(--amber); text-transform:uppercase;}
+#moment h3{margin:4px 0 6px; font:700 15px/1.2 "Avenir Next Condensed","Arial Narrow",sans-serif;
+  letter-spacing:.06em; text-transform:uppercase; color:var(--parch);}
+#moment p{margin:0 0 10px; font:400 12.5px/1.5 system-ui,sans-serif; color:#c9d6e4;}
+#moment .row{display:flex; gap:10px; align-items:center;}
+#moment .go{flex:0 0 auto;}
+#moment .off{font:600 10px ui-monospace,monospace; color:#7c93a8; background:none; border:none; cursor:pointer; text-decoration:underline dotted;}
+#moment .off:hover{color:#aec3d8;}
+#shipcard{position:absolute; left:12px; bottom:88px; width:min(300px,80%); background:linear-gradient(180deg,#132238,#0d1828);
+  border:1px solid #2c4868; border-radius:8px; padding:12px 14px; box-shadow:0 10px 34px rgba(0,0,0,0.55);
+  z-index:25; display:none;}
+#shipcard.on{display:block;}
+#shipcard .cls{font:600 10px ui-monospace,Menlo,monospace; color:#9fb4c8; margin:2px 0 1px;}
+#shipcard .spec{font:400 10px ui-monospace,Menlo,monospace; color:#7c93a8; margin-bottom:7px;}
+#shipcard h4{margin:0; font:700 15px "Avenir Next Condensed","Arial Narrow",sans-serif; letter-spacing:.05em; text-transform:uppercase;}
+#shipcard h4 .flag{font:600 10px ui-monospace,monospace; color:var(--amber); letter-spacing:.08em;}
+#shipcard .note{font:400 12px/1.45 system-ui,sans-serif; color:#c9d6e4; margin:0;}
+#shipcard .fate{font:600 10px ui-monospace,monospace; margin-top:8px; letter-spacing:.06em;}
+#shipcard .fate.sk{color:var(--ijn);} #shipcard .fate.ok{color:#8fd0a0;}
+#shipcard .x{position:absolute; top:6px; right:9px; background:none; border:none; color:#7c93a8; font-size:14px; cursor:pointer;}
+#shipcard .x:hover{color:#e8dcc0;}
+.btn.tog{color:var(--amber); border-color:#5d5330;}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><h1>Ironbottom Sound<span class="sub">The naval battles for Guadalcanal · Aug – Nov 1942</span></h1></header>
+  <div id="tabs"></div>
+  <div id="main">
+    <div id="stage">
+      <canvas id="cv"></canvas>
+      <div id="battleTitle"><div class="n"></div><div class="dt"></div></div>
+      <div id="hint">tap any ship for details · drag to pan · pinch to zoom · ▶ to replay</div>
+      <div id="legend">
+        <div><span class="sw" style="background:var(--usn)"></span>U.S. Navy / Allies</div>
+        <div><span class="sw" style="background:var(--ijn)"></span>Imperial Japanese Navy</div>
+        <div><span class="sw" style="background:var(--amber); height:2px"></span>gunfire &nbsp;·&nbsp; <span style="color:#bfe8ff">┄┄</span> torpedo</div>
+      </div>
+      <div id="ctrl">
+        <div id="scrubwrap"><div id="ticks"></div><input type="range" id="scrub" min="0" max="1000" value="0" step="1"></div>
+        <div id="bar">
+          <button class="btn" id="play">▶</button>
+          <button class="btn small" id="restart">⟲</button>
+          <button class="btn small" id="speed">1×</button>
+          <button class="btn small" id="zin">＋</button>
+          <button class="btn small" id="zout">－</button>
+          <button class="btn small" id="scale">ships ×7</button>
+          <button class="btn small tog" id="director">cine ●</button>
+          <div id="clock">--:--<span class="z">local · day 1</span></div>
+        </div>
+      </div>
+      <div id="moment">
+        <div class="mk">■ Critical moment</div>
+        <h3></h3><p></p>
+        <div class="row"><button class="btn go" id="mgo">continue ▶</button>
+        <button class="off" id="moff">turn off commentary</button></div>
+      </div>
+      <div id="shipcard">
+        <button class="x" id="scx">✕</button>
+        <h4></h4><div class="cls"></div><div class="spec"></div>
+        <p class="note"></p><div class="fate"></div>
+      </div>
+    </div>
+    <div id="side">
+      <div id="info"><div class="forces"></div><div class="blurb"></div></div>
+      <div id="loghead">ACTION LOG</div>
+      <div id="log"></div>
+    </div>
+  </div>
+</div>
+<script>
+'use strict';
+/* ============================== CORE ============================== */
+const TAU = Math.PI*2;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const lerp=(a,b,u)=>a+(b-a)*u;
+function h32(n){ n=(n^61)^(n>>>16); n=(n+(n<<3))|0; n=n^(n>>>4); n=Math.imul(n,0x27d4eb2d); n=n^(n>>>15); return (n>>>0)/4294967296; }
+function sh(s){ let h=2166136261; for(let i=0;i<s.length;i++){h^=s.charCodeAt(i); h=Math.imul(h,16777619);} return h>>>0; }
+
+function pathPos(p,t){
+  function mk(a,b,u){
+    const x=lerp(a[1],b[1],u), y=lerp(a[2],b[2],u);
+    const dx=b[1]-a[1], dy=b[2]-a[2], dt=(b[0]-a[0])||1;
+    const spd=Math.hypot(dx,dy)/dt;             // km per historical second
+    const h=(dx===0&&dy===0)?null:Math.atan2(dy,dx);
+    return {x,y,h,spd};
+  }
+  if(t<=p[0][0]) return mk(p[0], p[1]||p[0], 0);
+  for(let i=0;i<p.length-1;i++){
+    if(t<=p[i+1][0]){ const a=p[i],b=p[i+1]; return mk(a,b,(t-a[0])/((b[0]-a[0])||1)); }
+  }
+  const a=p[p.length-2]||p[p.length-1], b=p[p.length-1];
+  return mk(a,b,1);
+}
+// heading fallback: walk backwards for last real heading
+function pathHead(p,t){
+  const q=pathPos(p,t);
+  if(q.h!==null) return q.h;
+  for(let i=p.length-1;i>0;i--){
+    const dx=p[i][1]-p[i-1][1], dy=p[i][2]-p[i-1][2];
+    if(dx||dy) return Math.atan2(dy,dx);
+  }
+  return Math.PI/2;
+}
+// column-follow helper: same track, delayed by d seconds, back-extrapolated start
+function colPath(base,d){
+  const p=base.map(w=>[w[0]+d, w[1], w[2]]);
+  const a=base[0], b=base[1]||base[0];
+  const dt=(b[0]-a[0])||1, vx=(b[1]-a[1])/dt, vy=(b[2]-a[2])/dt;
+  p.unshift([0, a[1]-vx*d, a[2]-vy*d]);
+  return p;
+}
+// ellipse polygon (for Savo Island etc.)
+function E(cx,cy,rx,ry,rot){
+  rot=rot||0; const pts=[];
+  for(let i=0;i<20;i++){ const a=i/20*TAU;
+    const x=Math.cos(a)*rx, y=Math.sin(a)*ry;
+    pts.push([cx + x*Math.cos(rot)-y*Math.sin(rot), cy + x*Math.sin(rot)+y*Math.cos(rot)]);
+  }
+  return pts;
+}
+
+/* ============================== BATTLE DATA ==============================
+   Coordinates: km, x = east, y = north, local frame per battle.
+   Times: historical seconds after battle T0. Tracks are approximations
+   reconstructed from published accounts (Morison, Frank, Hornfischer). */
+function S(id,nm,sd,ty,ln,path){ return {id,nm,sd,ty,ln,path}; }
+
+const BATTLES=[
+
+/* ---------------- 1. SAVO ISLAND ---------------- */
+(function(){
+  const jE=[[0,-20,11],[600,-13.5,8.5],[1000,-8.5,5.0],[1400,-3.5,1.2],[1800,1.5,-1.0],[2000,3.8,-0.6],[2300,6.5,2.0],[2700,8.5,5.5],[3100,8.0,9.0],[3400,5.0,11.5],[3800,-1,13.5],[4200,-9,15.5]];
+  const jW=[[0,-20,11],[600,-13.5,8.5],[1000,-8.5,5.0],[1400,-3.5,1.2],[1800,1.5,-1.0],[2000,3.8,-0.6],[2300,5.2,3.0],[2700,6.4,6.4],[3100,5.2,9.2],[3500,1.5,11.2],[4200,-8,13.8]];
+  return {
+  id:'savo', nm:'Savo Island', dt:'Night of 8–9 August 1942', t0:[1,30], dur:4200, ts:38,
+  view:{x:0,y:3,w:38},
+  blurb:'Two days after the Marines land, Vice Admiral Mikawa leads seven cruisers down the Slot to strike the invasion fleet at night — the Imperial Navy\u2019s specialty. The Allied screen, exhausted and split into three groups, never sees him coming.',
+  land:[
+    {pts:E(-3,6.5,2.7,2.0,0.4), nm:'Savo I.', lx:-3, ly:6.5},
+    {pts:[[-17,-3],[-11,-1.4],[-7,-2.2],[-3,-3.6],[2,-5],[8,-6.5],[16,-7.2],[16,-15],[-17,-15]], nm:'GUADALCANAL', lx:-2, ly:-9},
+    {pts:[[5,15],[9,12],[13,10.6],[18,10.4],[18,17],[5,17]], nm:'FLORIDA I.', lx:12, ly:13.6}
+  ],
+  ships:[
+    S('chokai','Chōkai','ijn','ca',204,jE),
+    S('aoba','Aoba','ijn','ca',185,colPath(jE,60)),
+    S('kako','Kako','ijn','ca',185,colPath(jE,120)),
+    S('kinugasa','Kinugasa','ijn','ca',185,colPath(jE,180)),
+    S('furutaka','Furutaka','ijn','ca',185,colPath(jW,240)),
+    S('tenryu','Tenryū','ijn','cl',143,colPath(jW,310)),
+    S('yubari','Yūbari','ijn','cl',139,colPath(jW,370)),
+    S('canberra','HMAS Canberra','us','ca',192,[[0,3.5,-3.2],[900,1.9,-1.7],[1060,1.3,-1.1],[4200,1.3,-1.1]]),
+    S('chicago','Chicago','us','ca',183,[[0,4.6,-4.1],[900,3.0,-2.6],[1200,1.6,-3.0],[1900,-2.6,-4.4],[4200,-9.5,-5.8]]),
+    S('patterson','Patterson','us','dd',104,[[0,2.6,-2.4],[900,1.0,-0.9],[1400,2.0,0.6],[2300,4.2,1.8],[4200,4.6,2.3]]),
+    S('bagley','Bagley','us','dd',104,[[0,4.2,-2.0],[950,2.6,-0.6],[1500,1.2,-1.8],[4200,0.0,-2.6]]),
+    S('vincennes','Vincennes','us','ca',179,[[0,8.7,3.0],[1200,7.1,4.5],[1600,6.3,5.1],[2000,6.5,5.9],[2600,6.9,6.5],[4180,6.9,6.5]]),
+    S('quincy','Quincy','us','ca',179,[[0,9.6,2.2],[1300,8.0,3.8],[1700,7.5,4.5],[2100,7.9,5.2],[4080,7.9,5.2]]),
+    S('astoria','Astoria','us','ca',179,[[0,10.5,1.5],[1400,9.0,2.9],[1900,8.7,3.6],[2400,9.0,4.3],[4200,9.0,4.3]]),
+    S('blue','Blue (picket)','us','dd',104,[[0,-10,0.5],[2100,-11.6,-1.4],[4200,-10,0.5]]),
+    S('rtalbot','Ralph Talbot (picket)','us','dd',104,[[0,1.5,12.4],[2400,3.6,13.1],[4200,5.6,12.5]])
+  ],
+  tl:[
+    {k:'an',t:20,tx:'Mikawa\u2019s seven cruisers race down \u201CThe Slot\u201D in single column at 26 knots \u2014 undetected by any Allied patrol.'},
+    {k:'an',t:470,tx:'01:38 \u2014 The column slips past picket destroyer Blue at barely a mile. Lookouts on both sides stare into the dark and miss each other.'},
+    {k:'flare',at:[6,-4],t0:840,t1:1500},
+    {k:'an',t:850,tx:'Japanese cruiser floatplanes drop flares over the transport anchorage, silhouetting the Allied southern group.'},
+    {k:'gf',a:'chokai',b:'canberra',t0:900,t1:1140,iv:16},
+    {k:'gf',a:'aoba',b:'canberra',t0:920,t1:1140,iv:20},
+    {k:'gf',a:'furutaka',b:'canberra',t0:950,t1:1150,iv:24},
+    {k:'gf',a:'kako',b:'patterson',t0:940,t1:1200,iv:26,ms:.7},
+    {k:'gf',a:'patterson',b:'kinugasa',t0:1000,t1:1220,iv:30,ms:.6},
+    {k:'ex',s:'canberra',t:1010,big:1},
+    {k:'burn',s:'canberra',t0:1000,t1:4200},
+    {k:'an',t:1030,tx:'01:47 \u2014 Canberra takes over twenty hits in under five minutes; both engine rooms are wrecked before she can reply.'},
+    {k:'tp',a:'kako',b:'chicago',t:900,run:210,hit:1},
+    {k:'an',t:1150,tx:'A torpedo tears into Chicago\u2019s bow. She steams west after a phantom contact \u2014 leaving the northern group unwarned.'},
+    {k:'ex',s:'kinugasa',t:1160},
+    {k:'an',t:1290,tx:'Mikawa swings north-east; his column splits into two divisions that will unknowingly bracket the northern cruisers.'},
+    {k:'light',a:'chokai',b:'astoria',t0:1460,t1:1800},
+    {k:'light',a:'aoba',b:'quincy',t0:1500,t1:1900},
+    {k:'an',t:1510,tx:'01:50 \u2014 Searchlights snap on. Vincennes, Quincy and Astoria, still at cruising stations, are caught between two firing lines.'},
+    {k:'gf',a:'chokai',b:'astoria',t0:1500,t1:2600,iv:14},
+    {k:'gf',a:'aoba',b:'quincy',t0:1520,t1:2400,iv:14},
+    {k:'gf',a:'kako',b:'vincennes',t0:1540,t1:2500,iv:16},
+    {k:'gf',a:'kinugasa',b:'vincennes',t0:1560,t1:2400,iv:18},
+    {k:'gf',a:'furutaka',b:'quincy',t0:1600,t1:2300,iv:18},
+    {k:'gf',a:'quincy',b:'chokai',t0:1600,t1:2100,iv:30,ms:.5},
+    {k:'gf',a:'astoria',b:'chokai',t0:1650,t1:2300,iv:28,ms:.6},
+    {k:'gf',a:'vincennes',b:'kako',t0:1680,t1:2200,iv:30,ms:.6},
+    {k:'tp',a:'tenryu',b:'vincennes',t:1700,run:160,hit:1},
+    {k:'burn',s:'quincy',t0:1750,t1:4080},
+    {k:'burn',s:'astoria',t0:1800,t1:4200},
+    {k:'burn',s:'vincennes',t0:1850,t1:4180},
+    {k:'ex',s:'chokai',t:1900},
+    {k:'an',t:1910,tx:'Quincy\u2019s gunners, firing as their ship burns, land a salvo on Chōkai\u2019s chart room \u2014 thirty men die a few feet from Admiral Mikawa.'},
+    {k:'tp',a:'yubari',b:'quincy',t:1780,run:140,hit:1},
+    {k:'ex',s:'quincy',t:2050,big:1},
+    {k:'an',t:2080,tx:'02:04 \u2014 Quincy, torpedoed and hit by dozens of shells, is a burning wreck; her captain lies dead on the bridge.'},
+    {k:'an',t:2350,tx:'Vincennes takes two torpedoes and upwards of seventy shells; her fires silhouette Astoria astern.'},
+    {k:'an',t:2620,tx:'02:13 \u2014 Aboard Chōkai, Mikawa weighs re-forming to sink the helpless transports against being caught by carrier aircraft at dawn. He orders withdrawal.'},
+    {k:'gf',a:'yubari',b:'rtalbot',t0:3000,t1:3200,iv:22,ms:.4},
+    {k:'gf',a:'rtalbot',b:'yubari',t0:3050,t1:3200,iv:30,ms:.75},
+    {k:'burn',s:'rtalbot',t0:3150,t1:3900},
+    {k:'an',t:3180,tx:'The retiring western column mauls picket destroyer Ralph Talbot, which escapes into a rain squall.'},
+    {k:'sink',s:'quincy',t:4080},
+    {k:'sink',s:'vincennes',t:4160},
+    {k:'an',t:4180,tx:'Canberra and Astoria, burning beyond saving, follow them down after dawn. Four heavy cruisers and 1,077 men are lost against trivial damage to Mikawa \u2014 the worst blue-water defeat in U.S. Navy history. The strait has earned its new name: Ironbottom Sound.'}
+  ]};
+})(),
+
+/* ---------------- 2. CAPE ESPERANCE ---------------- */
+(function(){
+  const us=[[0,-6.5,-5.5],[900,-3.2,-1.8],[1100,-2.2,-0.7],[1260,-2.9,0.2],[1420,-3.6,-0.5],[2100,-6.6,-2.7],[2800,-10.0,-4.7],[3900,-14.5,-7.2]];
+  const jp=[[0,-4.5,11.5],[600,-2.6,8.3],[1000,-1.4,6.2],[1300,-0.7,4.8],[1560,-1.9,5.5],[2200,-4.8,8.7],[3900,-11.5,14.5]];
+  return {
+  id:'esperance', nm:'Cape Esperance', dt:'Night of 11–12 October 1942', t0:[23,25], dur:3900, ts:34,
+  view:{x:-3,y:2,w:30},
+  blurb:'Rear Admiral Norman Scott waits off Cape Esperance to ambush the Tokyo Express \u2014 the first time the U.S. Navy seeks a night action here on purpose, and the first time radar leads the way. Gotō\u2019s bombardment group steams into the trap convinced any ships ahead are friendly.',
+  land:[
+    {pts:E(7.5,8,2.6,2.0,0.3), nm:'Savo I.', lx:7.5, ly:8},
+    {pts:[[-15,-2.5],[-12,-3.6],[-9,-5.2],[-4,-6.8],[3,-8.2],[11,-8.8],[11,-15],[-15,-15]], nm:'GUADALCANAL · Cape Esperance', lx:-6, ly:-10}
+  ],
+  ships:[
+    S('farenholt','Farenholt','us','dd',106,us),
+    S('duncan','Duncan','us','dd',106,[[0,-6.2,-5.9],[900,-2.9,-2.2],[1150,-2.0,-0.6],[1450,-0.3,1.6],[1750,0.5,2.7],[3900,0.7,2.9]]),
+    S('laffey1','Laffey','us','dd',106,colPath(us,100)),
+    S('sanfran1','San Francisco','us','ca',179,colPath(us,170)),
+    S('boise','Boise','us','cl',185,colPath(us,235)),
+    S('slc','Salt Lake City','us','ca',178,colPath(us,300)),
+    S('helena1','Helena','us','cl',185,colPath(us,365)),
+    S('buchanan','Buchanan','us','dd',106,colPath(us,430)),
+    S('aoba2','Aoba ⚑','ijn','ca',185,jp),
+    S('furutaka2','Furutaka','ijn','ca',185,colPath(jp,70)),
+    S('kinugasa2','Kinugasa','ijn','ca',185,colPath(jp,140)),
+    S('fubuki','Fubuki','ijn','dd',118,[[0,-6.0,11.8],[600,-4.0,8.6],[1000,-2.8,6.5],[1300,-2.1,5.1],[1700,-2.3,4.6],[3900,-2.3,4.6]]),
+    S('hatsuyuki','Hatsuyuki','ijn','dd',118,[[0,-3.2,12.2],[700,-1.4,8.9],[1100,-0.3,6.8],[1400,0.3,5.5],[1900,-0.6,6.6],[2600,-3.2,9.6],[3900,-9.0,14.8]])
+  ],
+  tl:[
+    {k:'an',t:30,tx:'Scott\u2019s column \u2014 three destroyers, four cruisers, two more destroyers \u2014 patrols across the western entrance to the Sound. Tonight, for once, the Americans are the ones lying in wait.'},
+    {k:'an',t:1000,tx:'23:42 \u2014 Helena\u2019s new SG radar picks up Gotō\u2019s cruisers at 27,000 yards. Aboard the flagship, with older radar, Scott doesn\u2019t yet know how close they are.'},
+    {k:'an',t:1160,tx:'Scott\u2019s countermarch throws his lead destroyers out of line. Duncan, radar locked on the enemy, charges ahead alone.'},
+    {k:'gf',a:'helena1',b:'aoba2',t0:1270,t1:1900,iv:11},
+    {k:'gf',a:'sanfran1',b:'aoba2',t0:1300,t1:1900,iv:16},
+    {k:'gf',a:'boise',b:'furutaka2',t0:1310,t1:1850,iv:13},
+    {k:'gf',a:'slc',b:'furutaka2',t0:1330,t1:2050,iv:18},
+    {k:'gf',a:'laffey1',b:'fubuki',t0:1310,t1:1620,iv:18},
+    {k:'gf',a:'duncan',b:'furutaka2',t0:1290,t1:1520,iv:22},
+    {k:'an',t:1300,tx:'23:46 \u2014 Helena opens rapid fire, and the whole line follows. Scott has crossed Gotō\u2019s \u201CT\u201D: every American broadside bears, while only the Japanese lead ship can reply.'},
+    {k:'ex',s:'aoba2',t:1400,big:1},
+    {k:'burn',s:'aoba2',t0:1400,t1:3900},
+    {k:'an',t:1450,tx:'Aoba is smothered by some forty hits. Admiral Gotō falls mortally wounded \u2014 believing to the last that friendly ships are firing on him.'},
+    {k:'gf',a:'hatsuyuki',b:'duncan',t0:1400,t1:1620,iv:20,ms:.45},
+    {k:'ex',s:'duncan',t:1520},
+    {k:'burn',s:'duncan',t0:1520,t1:3900},
+    {k:'an',t:1560,tx:'Caught alone between the battle lines, Duncan is hit by both sides; Farenholt too is struck by shells from her own column.'},
+    {k:'ex',s:'fubuki',t:1560,big:1},
+    {k:'sink',s:'fubuki',t:1680},
+    {k:'burn',s:'furutaka2',t0:1550,t1:3760},
+    {k:'ex',s:'furutaka2',t:1640},
+    {k:'an',t:1660,tx:'Furutaka\u2019s loaded torpedo tubes are set ablaze \u2014 a beacon for every American director.'},
+    {k:'gf',a:'kinugasa2',b:'boise',t0:1550,t1:2150,iv:17},
+    {k:'ex',s:'boise',t:2100,big:1},
+    {k:'burn',s:'boise',t0:2100,t1:3400},
+    {k:'an',t:2150,tx:'A salvo detonates in Boise\u2019s forward magazines; seawater flooding through the shell holes is all that saves her. Salt Lake City steers between the burning cruiser and the enemy.'},
+    {k:'an',t:2600,tx:'Aoba and Kinugasa flee up the Slot. Scott holds the field \u2014 the U.S. Navy\u2019s first surface victory of the campaign.'},
+    {k:'sink',s:'furutaka2',t:3760},
+    {k:'an',t:3800,tx:'Furutaka goes down at 00:28. Duncan, burning end to end, is abandoned and sinks the next day. The victory is real \u2014 but Scott\u2019s crossing of the T was luck as much as design, and the fleet draws some dangerously wrong lessons for November.'}
+  ]};
+})(),
+
+/* ---------------- 3. SANTA CRUZ ---------------- */
+(function(){
+  const ring=(cx,cy,r,ph)=>{const p=[];for(let i=0;i<=12;i++){const a=ph+i/12*TAU*0.62;p.push([i*300, cx+Math.cos(a)*r, cy+Math.sin(a)*r]);}return p;};
+  return {
+  id:'santacruz', nm:'Santa Cruz Islands', dt:'Morning of 26 October 1942', t0:[10,0], dur:3600, ts:32,
+  view:{x:0,y:0,w:30},
+  blurb:'The fourth and fiercest carrier battle of 1942, fought in open ocean 260 miles from Guadalcanal. Both fleets\u2019 strikes are airborne before either lands a blow; this view follows the Japanese first wave breaking through to Hornet\u2019s task force.',
+  land:[],
+  ships:[
+    S('hornet','Hornet','us','cv',247,[[0,0,0],[700,-1.8,0.6],[950,-2.3,0.5],[3600,-2.3,0.5]]),
+    S('northampton1','Northampton','us','ca',183,ring(-1.2,0.4,2.6,0.5)),
+    S('pensacola1','Pensacola','us','ca',178,ring(-1.2,0.4,2.6,2.6)),
+    S('sandiego','San Diego','us','cl',165,ring(-1.2,0.4,2.6,4.7)),
+    S('juneau1','Juneau','us','cl',165,ring(-1.2,0.4,3.3,1.6)),
+    S('morris','Morris','us','dd',106,ring(-1.2,0.4,3.9,0.2)),
+    S('anderson','Anderson','us','dd',106,ring(-1.2,0.4,3.9,2.3)),
+    S('russell','Russell','us','dd',106,ring(-1.2,0.4,3.9,4.4)),
+    S('val1','Val dive bombers','ijn','air',0,[[300,-15,10],[600,-6.5,5.2],[760,-3.0,1.8],[830,-2.2,0.6],[930,1.5,-2.6],[1300,11,-8]]),
+    S('val2','Val dive bombers','ijn','air',0,[[350,-14,11.5],[660,-6.0,6.2],[850,-2.6,1.3],[940,-1.4,-0.2],[1350,10,-6]]),
+    S('kate1','Kate torpedo planes','ijn','air',0,[[300,-16,3.2],[700,-8,2.2],[960,-4.6,1.2],[1010,-4.1,1.0],[1450,4,4]]),
+    S('kate2','Kate torpedo planes','ijn','air',0,[[330,-14,-7],[730,-7,-3.2],[990,-4.3,-1.0],[1040,-3.9,-0.6],[1480,4,-4.5]])
+  ],
+  tl:[
+    {k:'an',t:40,tx:'Task Force 17 \u2014 Hornet ringed by cruisers and destroyers \u2014 steams under scattered cloud. Enterprise\u2019s group is ten miles away, hidden in a squall.'},
+    {k:'an',t:300,tx:'10:05 \u2014 Radar reports a large bogey inbound from the northwest: Lieutenant Takahashi\u2019s strike from Shōkaku and Zuikaku. The combat air patrol is out of position, held low.'},
+    {k:'aa',t0:560,t1:1250},
+    {k:'an',t:640,tx:'The screen opens up \u2014 the sky over the task force fills with flak as Hornet works up to 28 knots and starts weaving.'},
+    {k:'an',t:770,tx:'10:12 \u2014 The Vals push over from 12,000 feet.'},
+    {k:'bomb',a:'val1',b:'hornet',t:790,hit:1},
+    {k:'bomb',a:'val1',b:'hornet',t:812,hit:0},
+    {k:'bomb',a:'val1',b:'hornet',t:832,hit:1},
+    {k:'bomb',a:'val2',b:'hornet',t:870,hit:0},
+    {k:'bomb',a:'val2',b:'hornet',t:892,hit:1},
+    {k:'ex',s:'hornet',t:905,big:1},
+    {k:'burn',s:'hornet',t0:900,t1:3600},
+    {k:'an',t:915,tx:'Three bombs strike the flight deck. A crippled Val, its pilot dying, deliberately dives into Hornet\u2019s island and signal bridge.'},
+    {k:'tp',a:'kate1',b:'hornet',t:990,run:130,hit:1},
+    {k:'tp',a:'kate2',b:'hornet',t:1020,run:140,hit:1},
+    {k:'an',t:1180,tx:'10:14 \u2014 Kates boring in from both bows anvil the carrier: two torpedoes hit the engineering spaces. Hornet coasts to a stop, burning, all power gone.'},
+    {k:'an',t:1600,tx:'Two hundred miles away at the same hour, Hornet\u2019s own strike is putting two 1,000-lb bombs into Shōkaku\u2019s flight deck, knocking her out of the war for nine months.'},
+    {k:'an',t:2100,tx:'11:01 \u2014 A second wave finds Enterprise \u2014 now the last operational Allied carrier in the Pacific \u2014 and hits her twice. Her crews fight the fires and keep landing aircraft.'},
+    {k:'an',t:2700,tx:'Northampton passes a tow line and drags the dead carrier at four knots \u2014 until a third strike slams another torpedo into Hornet\u2019s side.'},
+    {k:'an',t:3400,tx:'Abandoned, and refusing to sink under American shells and torpedoes, Hornet is finished off by Japanese destroyers after midnight. Japan holds the field \u2014 but loses 99 aircraft and its last cadre of veteran carrier aircrew. Santa Cruz is a victory Japan cannot afford.'}
+  ]};
+})(),
+
+/* ---------------- 4. FIRST NAVAL BATTLE OF GUADALCANAL ---------------- */
+(function(){
+  const k=(i)=>[5.2+i*0.36, -6.0-i*0.32];
+  function usp(i, tail){ const [x,y]=k(i); return [[0,x,y],[430,x-2.6,y+2.9]].concat(tail); }
+  return {
+  id:'first', nm:'First Guadalcanal — “The Barroom Brawl”', dt:'Night of 12–13 November 1942', t0:[1,40], dur:2760, ts:26,
+  view:{x:0,y:0,w:27},
+  blurb:'Admiral Abe brings two battleships to shell Henderson Field flat. Admiral Callaghan\u2019s cruisers and destroyers \u2014 hopelessly outgunned \u2014 steam straight into the middle of his formation. What follows is a point-blank melee one officer compared to \u201Ca barroom brawl after the lights were shot out.\u201D',
+  land:[
+    {pts:E(-9,8.5,2.3,1.8,0.3), nm:'Savo I.', lx:-9, ly:8.5},
+    {pts:[[-14,-4.5],[-8,-5.5],[-2,-6.3],[5,-7.1],[13,-7.6],[13,-14],[-14,-14]], nm:'GUADALCANAL · Lunga Point', lx:0, ly:-10}
+  ],
+  ships:[
+    S('cushing','Cushing','us','dd',104,usp(0,[[560,2.0,-2.9],[700,1.2,-1.6],[900,0.2,-0.9],[1250,-1.4,-0.4],[2760,-2.2,-0.2]]).map((w,i)=>i<2?w:w)),
+    S('laffey2','Laffey','us','dd',106,usp(1,[[600,1.9,-3.6],[780,0.6,-2.0],[900,-0.4,-1.2],[940,-0.7,-1.0],[2760,-0.7,-1.0]])),
+    S('sterett','Sterett','us','dd',106,usp(2,[[620,2.4,-4.0],[850,1.0,-2.6],[1100,-0.6,-2.2],[1600,-2.8,-2.6],[2760,-5.5,-3.4]])),
+    S('obannon','O\u2019Bannon','us','dd',114,usp(3,[[650,2.8,-4.3],[900,1.5,-3.0],[1200,-0.2,-2.8],[1700,-2.6,-3.4],[2760,-6.0,-4.4]])),
+    S('atlanta','Atlanta ⚑Scott','us','cl',165,usp(4,[[560,3.3,-4.0],[640,2.9,-3.4],[700,2.7,-3.2],[2760,2.7,-3.2]])),
+    S('sanfran2','San Francisco ⚑Callaghan','us','ca',179,usp(5,[[620,3.9,-4.6],[820,2.9,-3.3],[1050,1.9,-2.1],[1400,0.6,-1.5],[1900,-1.5,-2.3],[2760,-4.5,-3.5]])),
+    S('portland','Portland','us','ca',186,usp(6,[[640,4.3,-4.9],[900,3.3,-3.6],[1180,2.6,-2.7],[1500,3.3,-2.0],[1800,4.0,-2.8],[2100,3.3,-3.6],[2400,2.6,-2.8],[2760,3.3,-2.1]])),
+    S('helena2','Helena','us','cl',185,usp(7,[[680,4.6,-5.3],[950,3.6,-4.1],[1300,2.2,-3.9],[1800,-0.6,-4.4],[2760,-5.0,-5.4]])),
+    S('juneau2','Juneau','us','cl',165,usp(8,[[700,4.9,-5.6],[1000,4.0,-4.5],[1350,3.0,-4.3],[1900,1.0,-4.9],[2760,-2.6,-5.7]])),
+    S('aaronward','Aaron Ward','us','dd',106,usp(9,[[720,5.3,-5.9],[1050,4.4,-4.9],[1500,3.6,-4.6],[2760,1.2,-5.2]])),
+    S('barton','Barton','us','dd',106,usp(10,[[740,5.7,-6.2],[1000,5.1,-5.5],[1070,5.0,-5.4],[1120,5.0,-5.4]])),
+    S('monssen','Monssen','us','dd',106,usp(11,[[760,6.1,-6.5],[1100,5.4,-5.7],[1400,4.8,-5.2],[1500,4.7,-5.1],[2760,4.7,-5.1]])),
+    S('fletcher1','Fletcher','us','dd',114,usp(12,[[780,6.4,-6.8],[1150,5.6,-6.1],[1700,3.6,-6.4],[2760,-1.0,-7.0]])),
+    S('hiei','Hiei ⚑Abe','ijn','bb',222,[[0,-1.6,7.6],[430,-1.0,4.4],[700,-0.4,2.2],[1000,0.4,0.6],[1400,1.6,1.4],[1900,1.0,3.2],[2400,-0.6,4.8],[2760,-1.6,5.6]]),
+    S('kirishima1','Kirishima','ijn','bb',222,[[0,-3.0,8.8],[500,-2.4,5.4],[850,-1.8,3.2],[1200,-2.6,3.0],[1800,-4.4,5.4],[2760,-7.5,9.5]]),
+    S('nagara1','Nagara','ijn','cl',163,[[0,-0.2,9.2],[500,0.4,5.8],[900,1.4,3.4],[1300,2.6,3.0],[1900,1.6,5.0],[2760,-0.8,8.4]]),
+    S('akatsuki','Akatsuki','ijn','dd',118,[[0,1.4,4.6],[400,1.8,2.0],[540,2.1,-0.4],[660,2.2,-1.4],[2760,2.2,-1.4]]),
+    S('inazuma','Inazuma','ijn','dd',118,[[0,0.4,5.6],[450,0.9,2.8],[700,1.4,0.4],[1100,2.4,-0.4],[1700,3.8,0.8],[2760,5.5,3.5]]),
+    S('yudachi','Yūdachi','ijn','dd',111,[[0,4.6,1.8],[420,2.3,-0.8],[700,0.6,-2.4],[1100,-0.8,-3.6],[1550,-1.6,-4.2],[2760,-1.6,-4.2]]),
+    S('amatsukaze','Amatsukaze','ijn','dd',119,[[0,5.6,3.4],[500,3.6,0.6],[900,2.4,-1.8],[1400,2.0,-4.2],[2000,1.0,-5.6],[2760,-1.5,-6.3]]),
+    S('murasame','Murasame','ijn','dd',111,[[0,-4.0,6.6],[600,-3.0,3.6],[1100,-1.6,1.4],[1700,-2.6,2.6],[2760,-5.0,6.0]]),
+    S('teruzuki','Teruzuki','ijn','dd',134,[[0,-2.6,5.4],[550,-1.8,2.6],[950,-0.8,0.6],[1400,-1.4,1.6],[2100,-3.0,4.0],[2760,-5.5,7.5]])
+  ],
+  tl:[
+    {k:'an',t:30,tx:'01:24\u201301:40 \u2014 Helena\u2019s radar tracks Abe\u2019s force coming down past Savo. Callaghan holds his thirteen ships in one long column and holds his fire, closing the range in silence.'},
+    {k:'an',t:430,tx:'01:41 \u2014 Cushing sights destroyer Yūdachi crossing 3,000 yards ahead and swings hard left; the whole column concertinas behind her. The two formations interpenetrate in the dark.'},
+    {k:'light',a:'akatsuki',b:'atlanta',t0:490,t1:570},
+    {k:'an',t:500,tx:'01:48 \u2014 A searchlight blazes out: Akatsuki pins Atlanta at 1,600 yards. From Atlanta\u2019s bridge: \u201CCounter-illuminate!\u201D Every gun in both fleets seems to fire at once.'},
+    {k:'gf',a:'atlanta',b:'akatsuki',t0:495,t1:600,iv:6},
+    {k:'gf',a:'akatsuki',b:'atlanta',t0:505,t1:600,iv:12},
+    {k:'gf',a:'hiei',b:'atlanta',t0:510,t1:600,iv:14},
+    {k:'ex',s:'akatsuki',t:575,big:1},
+    {k:'sink',s:'akatsuki',t:650},
+    {k:'tp',a:'inazuma',b:'atlanta',t:520,run:70,hit:1},
+    {k:'ex',s:'atlanta',t:600},
+    {k:'burn',s:'atlanta',t0:590,t1:2760},
+    {k:'an',t:625,tx:'A Long Lance breaks Atlanta\u2019s back; 14-inch shells sweep her bridge. Rear Admiral Norman Scott \u2014 victor of Cape Esperance \u2014 is killed.'},
+    {k:'gf',a:'sanfran2',b:'atlanta',t0:640,t1:710,iv:18,ms:.3},
+    {k:'an',t:715,tx:'In the smoke, San Francisco\u2019s forward turrets rake Atlanta by mistake. Over the TBS: \u201CCease firing own ships!\u201D'},
+    {k:'gf',a:'laffey2',b:'hiei',t0:640,t1:800,iv:10,ms:.3},
+    {k:'an',t:780,tx:'Laffey passes so close under Hiei\u2019s bow that the battleship cannot depress her main guns \u2014 the destroyer\u2019s 20-mm fire scythes Hiei\u2019s bridge, wounding Abe himself.'},
+    {k:'tp',a:'teruzuki',b:'laffey2',t:830,run:60,hit:1},
+    {k:'ex',s:'laffey2',t:895,big:1},
+    {k:'sink',s:'laffey2',t:950},
+    {k:'gf',a:'hiei',b:'sanfran2',t0:700,t1:950,iv:12},
+    {k:'gf',a:'sanfran2',b:'hiei',t0:700,t1:1000,iv:13},
+    {k:'gf',a:'kirishima1',b:'sanfran2',t0:760,t1:950,iv:16},
+    {k:'burn',s:'sanfran2',t0:850,t1:2200},
+    {k:'an',t:900,tx:'San Francisco and Hiei hammer each other at 2,500 yards \u2014 point-blank for battleship guns. Admiral Callaghan, his staff, and Captain Young are killed on the flag bridge.'},
+    {k:'burn',s:'hiei',t0:880,t1:2760},
+    {k:'ex',s:'hiei',t:930},
+    {k:'an',t:1010,tx:'Hiei\u2019s superstructure burns end to end and her steering floods \u2014 but her magazines are stacked with thin-walled bombardment shells meant for Henderson Field, not armor-piercing rounds for a gunfight.'},
+    {k:'tp',a:'amatsukaze',b:'barton',t:1010,run:65,hit:1},
+    {k:'ex',s:'barton',t:1078,big:1},
+    {k:'sink',s:'barton',t:1115},
+    {k:'an',t:1125,tx:'Barton, forced to stop to avoid collision, takes two torpedoes and vanishes in a single detonation \u2014 gone in seconds, one of the fastest sinkings of the war.'},
+    {k:'gf',a:'murasame',b:'monssen',t0:1180,t1:1400,iv:15},
+    {k:'burn',s:'monssen',t0:1300,t1:2760},
+    {k:'gf',a:'yudachi',b:'cushing',t0:1150,t1:1350,iv:16},
+    {k:'burn',s:'cushing',t0:1280,t1:2760},
+    {k:'tp',a:'yudachi',b:'portland',t:1200,run:90,hit:1},
+    {k:'an',t:1330,tx:'A torpedo mangles Portland\u2019s stern; she can only steam in circles \u2014 firing a full salvo at Hiei each time her guns bear.'},
+    {k:'tp',a:'amatsukaze',b:'juneau2',t:1350,run:110,hit:1},
+    {k:'an',t:1500,tx:'A torpedo snaps Juneau\u2019s keel; she hauls out eastward, down by the bow.'},
+    {k:'gf',a:'portland',b:'yudachi',t0:1450,t1:1560,iv:22,ms:.3},
+    {k:'ex',s:'yudachi',t:1540,big:1},
+    {k:'burn',s:'yudachi',t0:1540,t1:2760},
+    {k:'an',t:1580,tx:'On her third circle, Portland\u2019s guns find Yūdachi and leave her a drifting wreck.'},
+    {k:'an',t:1700,tx:'02:00 \u2014 Abe, stunned by the fury of the melee, his flagship crippled, cancels the bombardment and orders withdrawal. Henderson Field \u2014 the whole point of the operation \u2014 is spared.'},
+    {k:'an',t:2150,tx:'First light reveals a strait littered with burning ships. Cushing and Monssen burn out and sink; Atlanta is scuttled that evening off Lunga Point.'},
+    {k:'an',t:2400,tx:'Hiei, circling helplessly north of Savo, is bombed all day by Henderson\u2019s aircraft and scuttled after dark \u2014 the first Japanese battleship lost in the war.'},
+    {k:'an',t:2650,tx:'At 11:01 the submarine I-26 torpedoes the retiring Juneau, which explodes and sinks in twenty seconds. Of nearly 700 men, ten survive the days that follow \u2014 among the lost, the five Sullivan brothers. Both admirals, Callaghan and Scott, are dead; no other night of the war killed two American admirals.'}
+  ]};
+})(),
+
+/* ---------------- 5. SECOND NAVAL BATTLE OF GUADALCANAL ---------------- */
+/* ---- EPILOGUE: Hiei's Last Day — 13 Nov 1942, dawn to dusk (clock compressed ×11) ---- */
+(function(){
+  const hp=[[0,0.0,3.7],[400,1.15,2.9],[800,1.2,1.9],[1200,0.3,1.3],[1600,-0.9,1.7],[2000,-1.15,2.7],[2400,-0.4,3.55],[2800,0.3,3.6],[3200,0.5,3.3],[4200,0.5,3.2]];
+  return {
+  id:'hieiday', nm:'Hiei\u2019s Last Day \u2014 Epilogue to the Night Action', dt:'13 November 1942 · dawn to dusk', t0:[6,10], dur:4200, ts:40, ck:11,
+  view:{x:0,y:-1,w:27},
+  blurb:'What the cruisers began, Henderson Field finishes. Hiei \u2014 steering wrecked in the night melee \u2014 is caught in daylight fifteen miles from an American airfield, and for twelve hours relays of aircraft shuttle out to bomb and torpedo her. The clock runs at dawn-to-dusk compression: this is why every battle in this campaign was fought at night.',
+  land:[{pts:E(0,-8,4.6,3.5,0.25), nm:'SAVO', lx:0, ly:-8}],
+  ships:[
+    S('hieiE','Hiei \u2691Abe','ijn','bb',222,hp),
+    S('yukikaze','Yukikaze','ijn','dd',119,[[0,3.5,0.5],[400,3.0,2.2],[640,1.55,1.75],[720,1.5,1.55],[1000,2.8,4.2],[1600,0.2,5.6],[2200,-3.2,4.4],[2800,-2.4,1.2],[3400,0.9,3.05],[3900,0.85,3.0],[4200,2.5,1.5]]),
+    S('teruzuki2','Teruzuki','ijn','dd',134,[[0,-3.5,3.0],[600,-2.2,5.8],[1200,1.5,6.4],[1800,3.8,4.0],[2400,3.0,0.6],[3000,-0.5,-0.4],[3400,0.1,3.5],[3950,0.15,3.45],[4200,-2.0,1.0]]),
+    S('shigure','Shigure','ijn','dd',110,[[0,5.5,-2.0],[700,6.5,3.0],[1400,3.0,7.5],[2100,-3.0,7.8],[2800,-6.2,3.5],[3500,-4.5,-1.8],[4200,0.5,-3.2]]),
+    S('zerocap','Zero CAP \u00b7 Buin','ijn','air',0,[[500,-8,12],[900,6,8],[1300,7,-3],[1700,-4,-4],[2100,-7,6],[2600,4,10]]),
+    S('sbdA','SBD Dauntlesses \u00b7 VMSB-142','us','air',0,[[0,10,-13],[27,0.6,2.6],[80,-7,11]]),
+    S('tbfA','TBF Avengers \u00b7 VT-8 det.','us','air',0,[[165,11,-12],[229,1.0,2.2],[300,9,9]]),
+    S('b17','B-17s \u00b7 11th Bomb Group','us','air',0,[[1240,14,-8],[1309,0.5,2.0],[1380,-13,11]]),
+    S('sbdB','SBD Dauntlesses \u00b7 Enterprise','us','air',0,[[1570,12,-14],[1636,0.2,2.1],[1700,-9,10]]),
+    S('tbfB','TBF Avengers \u00b7 Enterprise','us','air',0,[[1580,13,-10],[1640,0.8,1.8],[1710,10,8]]),
+    S('sbdC','SBD Dauntlesses \u00b7 afternoon wave','us','air',0,[[2660,11,-15],[2727,-0.2,3.4],[2790,-10,9]]),
+    S('tbfC','TBF Avengers \u00b7 afternoon wave','us','air',0,[[2670,12,-11],[2735,0.2,3.2],[2800,11,7]])
+  ],
+  tl:[
+    {k:'an',t:18,tx:'First light, 13 November. Hiei circles north of Savo \u2014 rudder jammed, steering by engines, unable to run for home. Henderson Field lies fifteen miles away, and its pilots are already warming engines.'},
+    {k:'aa',t0:15,t1:60,sd:'us'},
+    {k:'bomb',a:'sbdA',b:'hieiE',t:22,hit:0},
+    {k:'bomb',a:'sbdA',b:'hieiE',t:26,hit:1},
+    {k:'bomb',a:'sbdA',b:'hieiE',t:30,hit:0},
+    {k:'burn',s:'hieiE',t0:34,t1:4080},
+    {k:'an',t:40,tx:'06:15 \u2014 Marine Dauntlesses from Henderson open the day\u2019s work. The first bomb hits aft, near the wreckage the night battle left.'},
+    {k:'aa',t0:195,t1:265,sd:'us'},
+    {k:'tp',a:'tbfA',b:'hieiE',t:210,run:26,hit:1,n:2},
+    {k:'an',t:245,tx:'06:52 \u2014 Avengers put a torpedo into her steering flat. Every hit floods a little more of what the cruisers wrecked in the dark.'},
+    {k:'an',t:560,tx:'Zeros flying 300 miles from Buin take station overhead \u2014 but at that range they can loiter only minutes before fuel turns them home. Air cover in name only.'},
+    {k:'an',t:682,tx:'08:15 \u2014 Admiral Abe transfers his flag to the destroyer Yukikaze alongside. Hiei is the Emperor\u2019s favorite ship; Yamamoto will retire Abe within months.'},
+    {k:'aa',t0:1275,t1:1345,sd:'us'},
+    {k:'bomb',a:'b17',b:'hieiE',t:1298,hit:0},
+    {k:'bomb',a:'b17',b:'hieiE',t:1303,hit:1},
+    {k:'bomb',a:'b17',b:'hieiE',t:1308,hit:0},
+    {k:'an',t:1320,tx:'10:10 \u2014 B-17s from Espiritu Santo pattern-bomb from 14,000 feet: fifty-six bombs, one hit. Level bombing against ships is proving one of the war\u2019s poorer investments.'},
+    {k:'aa',t0:1595,t1:1680,sd:'us'},
+    {k:'bomb',a:'sbdB',b:'hieiE',t:1630,hit:0},
+    {k:'bomb',a:'sbdB',b:'hieiE',t:1635,hit:1},
+    {k:'tp',a:'tbfB',b:'hieiE',t:1622,run:24,hit:1},
+    {k:'an',t:1660,tx:'11:10 \u2014 Enterprise\u2019s air group, flown ashore to operate from Henderson, joins the shuttle \u2014 the \u201CBuzzard Patrol.\u201D Another torpedo strikes home.'},
+    {k:'an',t:2100,tx:'All day the strikes rotate: take off, bomb, land, rearm \u2014 back over the target inside an hour. This is what owning the airfield means, and why Japanese ships only come by night.'},
+    {k:'aa',t0:2655,t1:2745,sd:'us'},
+    {k:'bomb',a:'sbdC',b:'hieiE',t:2722,hit:1},
+    {k:'bomb',a:'sbdC',b:'hieiE',t:2727,hit:0},
+    {k:'tp',a:'tbfC',b:'hieiE',t:2716,run:24,hit:1,n:2},
+    {k:'an',t:2760,tx:'14:30 \u2014 The afternoon waves add a fourth torpedo. Counter-flooding has run out of dry compartments; the engine rooms are going under, and with them the last means of steering.'},
+    {k:'an',t:3545,tx:'17:00 \u2014 Yukikaze and Teruzuki come alongside and the crew files off. Some 450 of Hiei\u2019s men are dead from the night action and the long day that followed.'},
+    {k:'an',t:3980,tx:'Evening \u2014 Kingston valves opened to the sea, the empty battleship is left settling by the stern as the destroyers stand clear.'},
+    {k:'ex',s:'hieiE',t:4080,big:1},
+    {k:'sink',s:'hieiE',t:4080},
+    {k:'an',t:4150,tx:'Hiei slips under northwest of Savo \u2014 the first battleship Japan has lost, and the Imperial Navy\u2019s plainest lesson of the campaign: in daylight, within reach of Henderson Field, no ship survives. Her sister Kirishima returns in two nights anyway.'}
+  ]};
+})(),
+(function(){
+  const us=[[0,14,7.5],[900,8.5,7.8],[1500,4.0,7.2],[2100,0.0,5.2],[2600,-1.6,2.4],[3200,-2.2,-0.8],[3900,-3.5,-3.2],[4600,-6.0,-4.6],[5700,-10.5,-3.0]];
+  const kondo=[[0,-9,13.5],[2400,-6.0,8.5],[3600,-3.5,3.2],[4200,-2.4,0.2],[4600,-2.2,-1.2],[5000,-4.6,1.5],[5700,-8.5,7.5]];
+  return {
+  id:'second', nm:'Second Guadalcanal — Battleship Night Action', dt:'Night of 14–15 November 1942', t0:[22,55], dur:5700, ts:50,
+  view:{x:1,y:2,w:32},
+  blurb:'Halsey commits his last two fast battleships to stop Kondō from finishing what Abe started. Rear Admiral Willis Lee \u2014 gunnery scientist, radar believer \u2014 fights the only battleship-versus-battleship duel of the Pacific war, in the dark, at point-blank range.',
+  land:[
+    {pts:E(2,3.2,2.5,2.0,0.3), nm:'Savo I.', lx:2, ly:3.2},
+    {pts:[[-14,-6],[-6,-7.2],[2,-8.2],[10,-8.8],[10,-15],[-14,-15]], nm:'GUADALCANAL', lx:-2, ly:-11}
+  ],
+  ships:[
+    S('walke','Walke','us','dd',106,us),
+    S('benham','Benham','us','dd',104,colPath(us,110)),
+    S('preston','Preston','us','dd',104,colPath(us,220)),
+    S('gwin','Gwin','us','dd',106,colPath(us,330)),
+    S('washington','Washington ⚑Lee','us','bb',222,colPath(us,600)),
+    S('southdakota','South Dakota','us','bb',207,colPath(us,760)),
+    S('sendai','Sendai','ijn','cl',163,[[0,10,14],[1500,6.5,10.5],[2400,4.8,8.8],[2800,6.0,10.5],[5700,10.5,15]]),
+    S('shikinami','Shikinami','ijn','dd',118,[[0,10.8,14.8],[1500,7.3,11.3],[2400,5.6,9.6],[2800,6.8,11.3],[5700,11.3,15.8]]),
+    S('ayanami','Ayanami','ijn','dd',118,[[0,-3.5,8.5],[1500,-4.6,4.5],[2200,-3.9,1.2],[2800,-2.6,-0.8],[3300,-1.2,-1.6],[3450,-0.9,-1.7],[5700,-0.9,-1.7]]),
+    S('uranami','Uranami','ijn','dd',118,[[0,-4.6,9.3],[1500,-5.7,5.3],[2300,-5.0,2.0],[2900,-4.2,0.2],[3600,-5.5,2.5],[5700,-9,8]]),
+    S('nagara2','Nagara','ijn','cl',163,[[0,-7,11],[1800,-5.2,6.8],[2600,-3.8,3.4],[3200,-3.4,1.2],[3900,-4.8,3.0],[5700,-8.5,9.5]]),
+    S('atago','Atago ⚑Kondō','ijn','ca',204,kondo),
+    S('takao','Takao','ijn','ca',204,colPath(kondo,80)),
+    S('kirishima2','Kirishima','ijn','bb',222,colPath(kondo,170))
+  ],
+  tl:[
+    {k:'an',t:40,tx:'Washington leads South Dakota and four destroyers \u2014 strangers to each other, picked for their fuel state \u2014 west past Savo. Down the Slot comes Kondō: Kirishima, two heavy cruisers, and a swarm of screening ships.'},
+    {k:'an',t:1150,tx:'23:12 \u2014 Washington\u2019s search radar tracks Sendai\u2019s group shadowing from the north. Lee, who helped invent this kind of fighting, watches the plot and waits.'},
+    {k:'gf',a:'washington',b:'sendai',t0:1380,t1:1580,iv:12},
+    {k:'gf',a:'southdakota',b:'shikinami',t0:1430,t1:1580,iv:15,ms:.5},
+    {k:'an',t:1430,tx:'23:17 \u2014 Washington\u2019s 16-inch guns open the battle entirely by radar. Sendai\u2019s group turns away behind smoke.'},
+    {k:'gf',a:'walke',b:'ayanami',t0:1750,t1:2250,iv:14,ms:.4},
+    {k:'gf',a:'preston',b:'uranami',t0:1780,t1:2150,iv:15,ms:.45},
+    {k:'gf',a:'ayanami',b:'preston',t0:1800,t1:2150,iv:14},
+    {k:'gf',a:'uranami',b:'walke',t0:1820,t1:2250,iv:15},
+    {k:'gf',a:'nagara2',b:'preston',t0:1900,t1:2150,iv:12},
+    {k:'an',t:1900,tx:'23:22 \u2014 The van destroyers run head-on into Ayanami\u2019s sweep and Nagara\u2019s column coming around Savo. The destroyer fight is short and terrible.'},
+    {k:'ex',s:'preston',t:2120,big:1},
+    {k:'sink',s:'preston',t:2330},
+    {k:'an',t:2200,tx:'Nagara\u2019s gunfire wrecks Preston in minutes; she goes down with her captain and 116 men.'},
+    {k:'tp',a:'ayanami',b:'walke',t:2100,run:130,hit:1},
+    {k:'ex',s:'walke',t:2235,big:1},
+    {k:'sink',s:'walke',t:2470},
+    {k:'an',t:2340,tx:'A Long Lance blows off Walke\u2019s bow; as she goes down her own depth charges detonate among the swimmers.'},
+    {k:'tp',a:'uranami',b:'benham',t:2150,run:140,hit:1},
+    {k:'burn',s:'gwin',t0:2300,t1:3200},
+    {k:'an',t:2520,tx:'Benham, her bow gone, limps away \u2014 to founder the next evening. Gwin, hit in an engine room, follows her out. In fifteen minutes Lee\u2019s screen has ceased to exist.'},
+    {k:'an',t:2750,tx:'23:33 \u2014 South Dakota suffers a cascading electrical failure: radars, radios, gun directors, all dead. A 44,000-ton battleship is suddenly blind.'},
+    {k:'gf',a:'washington',b:'ayanami',t0:2340,t1:2520,iv:14},
+    {k:'ex',s:'ayanami',t:2470},
+    {k:'burn',s:'ayanami',t0:2450,t1:3300},
+    {k:'sink',s:'ayanami',t:3300},
+    {k:'an',t:3550,tx:'Steering around the burning destroyers, South Dakota is silhouetted against the flames. Every Japanese ship marks her; no one has yet seen Washington.'},
+    {k:'light',a:'atago',b:'southdakota',t0:3950,t1:4250},
+    {k:'gf',a:'atago',b:'southdakota',t0:3960,t1:4350,iv:12},
+    {k:'gf',a:'takao',b:'southdakota',t0:3990,t1:4350,iv:13},
+    {k:'gf',a:'kirishima2',b:'southdakota',t0:4010,t1:4300,iv:16},
+    {k:'ex',s:'southdakota',t:4100},
+    {k:'burn',s:'southdakota',t0:4060,t1:4700},
+    {k:'an',t:4110,tx:'00:00 \u2014 Atago\u2019s searchlight pins South Dakota at 5,000 yards and the whole Japanese line opens fire. She takes 26 hits topside; her upperworks are a shambles \u2014 but her armor holds.'},
+    {k:'gf',a:'washington',b:'kirishima2',t0:4090,t1:4510,iv:8},
+    {k:'an',t:4170,tx:'Unseen in the dark, Washington has been tracking Kirishima by radar. At 8,400 yards Lee gives the word: nine 16-inch hits and some forty 5-inch in seven minutes.'},
+    {k:'ex',s:'kirishima2',t:4210,big:1},
+    {k:'burn',s:'kirishima2',t0:4200,t1:5620},
+    {k:'ex',s:'kirishima2',t:4370},
+    {k:'tp',a:'atago',b:'washington',t:4420,run:170,hit:0,n:3},
+    {k:'an',t:4560,tx:'Kondō\u2019s cruisers fire torpedo spreads at the muzzle flashes; Lee combs the wakes. Kirishima\u2019s rudder jams hard over \u2014 she circles, ablaze from bow to stern.'},
+    {k:'an',t:4950,tx:'00:25 \u2014 Kondō abandons the bombardment and retires. Washington stands northwest alone, deliberately drawing the torpedoes away from the crippled South Dakota.'},
+    {k:'sink',s:'kirishima2',t:5620},
+    {k:'an',t:5640,tx:'Kirishima capsizes at 03:25 northwest of Savo \u2014 sunk by another battleship\u2019s guns, the only such duel of the Pacific war. Henderson Field is safe. The crisis of the campaign has passed, and Tokyo begins to think about evacuation.'}
+  ]};
+})(),
+
+/* ---------------- 6. TASSAFARONGA ---------------- */
+(function(){
+  const us=[[0,10,3.6],[600,4.4,3.0],[1300,-2.0,2.3],[2400,-12,1.1]];
+  const jp=[[0,-8.5,-1.6],[600,-4.2,-1.9],[950,-1.6,-2.1],[1150,-0.4,-1.9],[1400,-1.6,-2.4],[1800,-4.6,-2.8],[2400,-11,-3.3]];
+  return {
+  id:'tassafaronga', nm:'Tassafaronga', dt:'Night of 30 November 1942', t0:[23,12], dur:2400, ts:24,
+  view:{x:-1,y:0,w:27},
+  blurb:'With Japanese transports being slaughtered, Admiral Tanaka\u2019s destroyers now run supplies by night, decks stacked with drums to float ashore. Off Tassafaronga a superior American cruiser force is waiting with radar \u2014 and still suffers the war\u2019s harshest lesson in the Long Lance torpedo.',
+  land:[
+    {pts:[[-14,-4.4],[-8,-3.8],[-3,-3.6],[2,-4.0],[8,-5.0],[14,-6.2],[14,-13],[-14,-13]], nm:'GUADALCANAL · Tassafaronga', lx:-3, ly:-8}
+  ],
+  ships:[
+    S('fletcher2','Fletcher','us','dd',114,us),
+    S('perkins','Perkins','us','dd',104,colPath(us,60)),
+    S('maury','Maury','us','dd',104,colPath(us,120)),
+    S('drayton','Drayton','us','dd',104,colPath(us,180)),
+    S('minneapolis','Minneapolis ⚑Wright','us','ca',179,colPath(us,340)),
+    S('neworleans','New Orleans','us','ca',179,colPath(us,410)),
+    S('pensacola2','Pensacola','us','ca',178,colPath(us,480)),
+    S('honolulu','Honolulu','us','cl',185,colPath(us,550)),
+    S('northampton2','Northampton','us','ca',183,colPath(us,620)),
+    S('takanami','Takanami','ijn','dd',119,[[0,-6.5,0.6],[540,-3.0,0.3],[700,-2.1,0.2],[2400,-2.0,0.15]]),
+    S('naganami','Naganami ⚑Tanaka','ijn','dd',119,jp),
+    S('kuroshio','Kuroshio','ijn','dd',118,colPath(jp,60)),
+    S('oyashio','Oyashio','ijn','dd',118,colPath(jp,120)),
+    S('kagero2','Kagerō','ijn','dd',118,colPath(jp,180)),
+    S('makinami','Makinami','ijn','dd',119,colPath(jp,240)),
+    S('suzukaze','Suzukaze','ijn','dd',108,colPath(jp,300)),
+    S('kawakaze','Kawakaze','ijn','dd',108,colPath(jp,360))
+  ],
+  tl:[
+    {k:'an',t:60,tx:'Tanaka\u2019s eight destroyers hug the Guadalcanal shore at speed, decks piled with supply drums \u2014 but torpedo crews stand ready, drilled for exactly this ambush.'},
+    {k:'an',t:250,tx:'23:16 \u2014 Minneapolis\u2019s radar finds them at 23,000 yards. Commander Cole asks permission to fire torpedoes. Admiral Wright hesitates four minutes \u2014 and the perfect firing angle slips away.'},
+    {k:'tp',a:'fletcher2',b:'takanami',t:480,run:300,hit:0,n:3},
+    {k:'tp',a:'perkins',b:'naganami',t:505,run:300,hit:0,n:3},
+    {k:'an',t:530,tx:'23:20 \u2014 The American torpedoes finally go out \u2014 now chasing the Japanese from astern. Every one misses.'},
+    {k:'gf',a:'minneapolis',b:'takanami',t0:545,t1:900,iv:12},
+    {k:'gf',a:'neworleans',b:'takanami',t0:560,t1:900,iv:13},
+    {k:'gf',a:'pensacola2',b:'takanami',t0:580,t1:900,iv:16},
+    {k:'gf',a:'honolulu',b:'takanami',t0:600,t1:900,iv:7},
+    {k:'gf',a:'northampton2',b:'takanami',t0:620,t1:950,iv:16},
+    {k:'ex',s:'takanami',t:700,big:1},
+    {k:'burn',s:'takanami',t0:660,t1:2400},
+    {k:'an',t:730,tx:'Every American gun concentrates on the nearest radar pip: Takanami, the picket. She is destroyed almost at once \u2014 but her sacrifice fixes the American line in a lattice of gun flashes.'},
+    {k:'an',t:860,tx:'Untouched and still unseen, Tanaka\u2019s column reverses course along the coast. His captains aim at the muzzle flashes and put forty-four Long Lances in the water.'},
+    {k:'tp',a:'kuroshio',b:'minneapolis',t:820,run:340,hit:1,n:2},
+    {k:'tp',a:'oyashio',b:'neworleans',t:850,run:330,hit:1},
+    {k:'tp',a:'suzukaze',b:'honolulu',t:880,run:350,hit:0,n:2},
+    {k:'tp',a:'kagero2',b:'pensacola2',t:900,run:480,hit:1},
+    {k:'tp',a:'makinami',b:'northampton2',t:980,run:560,hit:1,n:2},
+    {k:'burn',s:'minneapolis',t0:1170,t1:2400},
+    {k:'burn',s:'neworleans',t0:1190,t1:2400},
+    {k:'an',t:1210,tx:'23:27 \u2014 Two torpedoes hit Minneapolis; her bow folds down like a scoop. Sixty seconds later New Orleans runs onto a Long Lance that detonates her forward magazines \u2014 everything ahead of turret two is gone.'},
+    {k:'an',t:1440,tx:'Honolulu, next astern, rings up 30 knots and combs the torpedo wakes \u2014 the only cruiser to come through untouched.'},
+    {k:'burn',s:'pensacola2',t0:1390,t1:2400},
+    {k:'an',t:1500,tx:'Pensacola, hauling out past the cripples, takes a torpedo that ignites her fuel tanks; the fire silhouettes Northampton astern of her.'},
+    {k:'burn',s:'northampton2',t0:1550,t1:2400},
+    {k:'an',t:1650,tx:'23:48 \u2014 Two torpedoes open Northampton\u2019s port side. She lists, burning; at 03:04 she goes down off Doma Cove.'},
+    {k:'an',t:2050,tx:'Tanaka retires up the Slot without losing a ship beyond Takanami \u2014 but the supply drums never reach the starving garrison ashore.'},
+    {k:'an',t:2320,tx:'Four American heavy cruisers wrecked or sunk by cargo-laden destroyers half their size. Tassafaronga is the U.S. Navy\u2019s last defeat of the campaign \u2014 and the price of not yet believing what the Long Lance could do.'}
+  ]};
+})()
+];
+
+/* -------- validation (dev aid; runs silently) -------- */
+function validateBattles(){
+  const problems=[];
+  for(const b of BATTLES){
+    const ids=new Set(b.ships.map(s=>s.id));
+    for(const s of b.ships){
+      for(let i=1;i<s.path.length;i++) if(s.path[i][0]<s.path[i-1][0]) problems.push(b.id+'/'+s.id+' path unsorted');
+    }
+    for(const e of b.tl){
+      for(const f of ['a','b','s']) if(e[f]!==undefined && !ids.has(e[f])) problems.push(b.id+': missing ship "'+e[f]+'" in '+e.k);
+    }
+  }
+  if(problems.length) console.warn('DATA PROBLEMS', problems);
+  return problems;
+}
+/*DOM*/
+
+/* ============================== ENGINE / DOM ============================== */
+validateBattles();
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const COL={us:'#71b1f2', ijn:'#ff7a5c', usHull:'#2c4560', ijnHull:'#4e2f34', usDeck:'#40607f', ijnDeck:'#6b4148',
+  tracer:'#ffd98f', torp:'#bfe8ff', land:'#1f2b1b', landEdge:'#45543a', grid:'#122840'};
+
+let B=null;                    // current battle
+let simT=0, playing=false, speed=1, lastFrame=0;
+let view={cx:0, cy:0, s:30};   // s = px per km (CSS px)
+let shipScaleOn=true;          // exaggerate ship size for visibility
+const SHIP_MULT=7;
+let idx={sink:{}, burns:{}};   // per-battle indices
+let logs=[], logShown=-1;
+let W=0,H=0,DPR=1;
+let posCache=new Map(), cacheT=-1;
+
+function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  const r=cv.parentElement.getBoundingClientRect();
+  W=r.width; H=r.height;
+  cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR);
+}
+window.addEventListener('resize',()=>{resize(); if(B) draw();});
+
+const w2sx=x=>(x-view.cx)*view.s + W/2;
+const w2sy=y=>H/2 - (y-view.cy)*view.s;
+
+function ent(id){ return B.map[id]; }
+function sPos(id,t){
+  const key=id;
+  if(cacheT!==t){ posCache.clear(); cacheT=t; }
+  let p=posCache.get(key);
+  if(!p){ const e=ent(id); p=pathPos(e.path,t); if(p.h===null) p.h=pathHead(e.path,t); posCache.set(key,p); }
+  return p;
+}
+function sinkT(id){ return idx.sink[id]!==undefined ? idx.sink[id] : Infinity; }
+const FADE=95;
+function shipState(id,t){
+  const st=sinkT(id);
+  const out={gone:false, fade:1, list:0, burn:0};
+  if(t>=st){
+    const u=(t-st)/FADE;
+    if(u>=1){ out.gone=true; return out; }
+    out.fade=1-u; out.list=u*0.5;
+  }
+  const bl=idx.burns[id];
+  if(bl) for(const w of bl) if(t>=w.t0 && t<=w.t1){ out.burn=1; break; }
+  if(out.burn && t>=st) out.burn=out.fade;
+  return out;
+}
+function firing(id,t){ return t < sinkT(id)+25; }
+
+/* ---------- drawing: ships ---------- */
+function beamRatio(ty){ return ty==='bb'?0.135: ty==='cv'?0.22: ty==='ca'?0.105: ty==='cl'?0.10: 0.098; }
+function hullPath(L,Bm){
+  ctx.beginPath();
+  ctx.moveTo(L*0.5,0);
+  ctx.quadraticCurveTo(L*0.30, -Bm*0.5, L*0.05, -Bm*0.5);
+  ctx.lineTo(-L*0.40, -Bm*0.5);
+  ctx.quadraticCurveTo(-L*0.5, -Bm*0.5, -L*0.5, 0);
+  ctx.quadraticCurveTo(-L*0.5, Bm*0.5, -L*0.40, Bm*0.5);
+  ctx.lineTo(L*0.05, Bm*0.5);
+  ctx.quadraticCurveTo(L*0.30, Bm*0.5, L*0.5, 0);
+  ctx.closePath();
+}
+function turret(x,Bm,L,r,twin){
+  ctx.beginPath(); ctx.arc(L*x,0,r,0,TAU); ctx.fill();
+  ctx.beginPath();
+  const bl=r*2.4, dir=x>=-0.05?1:-1;
+  if(twin){ ctx.moveTo(L*x, -r*0.4); ctx.lineTo(L*x+dir*bl, -r*0.4); ctx.moveTo(L*x, r*0.4); ctx.lineTo(L*x+dir*bl, r*0.4); }
+  else { ctx.moveTo(L*x,0); ctx.lineTo(L*x+dir*bl,0); }
+  ctx.stroke();
+}
+function drawWake(id,p,e,st,t){
+  if(p.spd<0.0015 || st.fade<1) return;
+  const L=(e.ln/1000)*view.s*(shipScaleOn?SHIP_MULT:1);
+  const len=Math.min(L*1.8, p.spd*90000*0.02*view.s + L*0.8);
+  const x=w2sx(p.x), y=w2sy(p.y), a=-p.h;
+  ctx.save(); ctx.translate(x,y); ctx.rotate(a);
+  const g=ctx.createLinearGradient(-L*0.45,0,-L*0.45-len,0);
+  g.addColorStop(0,'rgba(190,225,255,0.30)'); g.addColorStop(1,'rgba(190,225,255,0)');
+  ctx.fillStyle=g;
+  const bw=L*beamRatio(e.ty)*0.8;
+  ctx.beginPath();
+  ctx.moveTo(-L*0.45,-bw*0.5); ctx.lineTo(-L*0.45-len,-bw*1.3);
+  ctx.lineTo(-L*0.45-len,bw*1.3); ctx.lineTo(-L*0.45,bw*0.5); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function drawShip(id,t,wall){
+  const e=ent(id), st=shipState(id,t);
+  if(st.gone){ drawWreck(id); return; }
+  const p=sPos(id,t);
+  if(e.ty==='air'){ drawPlanes(e,p,t); return; }
+  const mult=shipScaleOn?SHIP_MULT:1;
+  const L=Math.max((e.ln/1000)*view.s*mult, 6);
+  const Bm=L*beamRatio(e.ty);
+  const x=w2sx(p.x), y=w2sy(p.y);
+  if(x<-80||x>W+80||y<-80||y>H+80) return;
+  ctx.save();
+  ctx.translate(x,y); ctx.rotate(-p.h); ctx.rotate(st.list*(sh(id)%2?1:-1));
+  ctx.globalAlpha=st.fade;
+  const us=e.sd==='us';
+  ctx.fillStyle=us?COL.usHull:COL.ijnHull;
+  ctx.strokeStyle=us?COL.us:COL.ijn;
+  ctx.lineWidth=Math.max(1, L*0.02);
+  hullPath(L,Bm); ctx.fill(); ctx.stroke();
+  if(L>=15){
+    ctx.save(); ctx.scale(0.82,0.62);
+    ctx.fillStyle=us?COL.usDeck:COL.ijnDeck; hullPath(L,Bm); ctx.fill();
+    ctx.restore();
+  }
+  if(L>=20){
+    ctx.fillStyle=us?'#9cc6ee':'#f3a793'; ctx.strokeStyle=ctx.fillStyle; ctx.lineWidth=Math.max(0.8,L*0.014);
+    const tr=Bm*0.30;
+    if(e.ty==='bb'){ turret(0.33,Bm,L,tr,1); turret(0.22,Bm,L,tr,1); turret(-0.24,Bm,L,tr,1); turret(-0.35,Bm,L,tr,1); }
+    else if(e.ty==='ca'){ turret(0.34,Bm,L,tr,1); turret(0.23,Bm,L,tr,1); turret(-0.32,Bm,L,tr,1); }
+    else if(e.ty==='cl'){ turret(0.35,Bm,L,tr*0.9,1); turret(0.25,Bm,L,tr*0.9,1); turret(-0.26,Bm,L,tr*0.9,1); turret(-0.35,Bm,L,tr*0.9,1); }
+    else if(e.ty==='dd'){ turret(0.32,Bm,L,tr*0.85,0); turret(-0.27,Bm,L,tr*0.85,0); turret(-0.38,Bm,L,tr*0.85,0);
+      ctx.fillStyle='rgba(0,0,0,0.35)'; ctx.fillRect(-L*0.06,-Bm*0.22,L*0.12,Bm*0.44); }
+    if(e.ty!=='cv'){
+      ctx.fillStyle='rgba(10,18,28,0.55)';
+      ctx.fillRect(-L*0.10,-Bm*0.30,L*0.24,Bm*0.60);            // superstructure
+      ctx.beginPath(); ctx.arc(-L*0.02,0,Bm*0.16,0,TAU); ctx.fill();  // funnel
+      if(e.ty!=='dd'){ ctx.beginPath(); ctx.arc(-L*0.12,0,Bm*0.16,0,TAU); ctx.fill(); }
+    } else {
+      ctx.strokeStyle='rgba(230,240,250,0.5)'; ctx.lineWidth=1; ctx.setLineDash([L*0.03,L*0.03]);
+      ctx.beginPath(); ctx.moveTo(-L*0.44,0); ctx.lineTo(L*0.44,0); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle='rgba(10,18,28,0.7)'; ctx.fillRect(L*0.02,-Bm*0.62,L*0.14,Bm*0.24); // island
+    }
+  }
+  if(st.burn>0){
+    const fl=Math.floor(t*3);
+    for(let i=0;i<3;i++){
+      const fx=L*(-0.22+0.22*i), r=(0.5+0.5*h32(sh(id)+fl*7+i))*L*0.07+L*0.05;
+      const g=ctx.createRadialGradient(L? fx:0,0,0,fx,0,r*2.2);
+      g.addColorStop(0,'rgba(255,220,140,'+(0.85*st.burn)+')');
+      g.addColorStop(0.4,'rgba(255,120,40,'+(0.5*st.burn)+')');
+      g.addColorStop(1,'rgba(255,80,20,0)');
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(fx,0,r*2.2,0,TAU); ctx.fill();
+    }
+  }
+  ctx.restore();
+  // smoke plume for burning ships (world space, drifts NE)
+  if(st.burn>0){
+    for(let i=0;i<6;i++){
+      const age=(t*0.35 + i*13.7)%60;
+      const u=age/60;
+      const sx=w2sx(p.x + 0.006*age + h32(sh(id)+i*31)*0.2), sy=w2sy(p.y + 0.005*age);
+      const r=(0.05+0.16*u)*view.s*(shipScaleOn?2.2:1);
+      ctx.fillStyle='rgba(40,44,50,'+(0.4*(1-u)*st.burn)+')';
+      ctx.beginPath(); ctx.arc(sx,sy,Math.max(r,2),0,TAU); ctx.fill();
+    }
+  }
+}
+function drawPlanes(e,p,t){
+  if(t<e.path[0][0]-20 || t>e.path[e.path.length-1][0]+20) return;
+  const x=w2sx(p.x), y=w2sy(p.y);
+  const sc=clamp(view.s/28,0.8,1.7);
+  const offs=[[0,0],[-15,-11],[-15,11]];
+  ctx.save(); ctx.translate(x,y); ctx.rotate(-p.h);
+  ctx.fillStyle=e.sd==='us'?COL.us:COL.ijn;
+  for(const o of offs){
+    ctx.save(); ctx.translate(o[0]*sc,o[1]*sc); ctx.scale(sc,sc);
+    ctx.beginPath();
+    ctx.moveTo(7,0); ctx.lineTo(1,1.6); ctx.lineTo(-0.5,6.5); ctx.lineTo(-2.5,6.5); ctx.lineTo(-2,1.6);
+    ctx.lineTo(-5,1.2); ctx.lineTo(-6.5,3.2); ctx.lineTo(-7.5,3.2); ctx.lineTo(-6.6,0);
+    ctx.lineTo(-7.5,-3.2); ctx.lineTo(-6.5,-3.2); ctx.lineTo(-5,-1.2); ctx.lineTo(-2,-1.6);
+    ctx.lineTo(-2.5,-6.5); ctx.lineTo(-0.5,-6.5); ctx.lineTo(1,-1.6); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+function drawWreck(id){
+  const e=ent(id), st=sinkT(id);
+  const p=pathPos(e.path, st);
+  const x=w2sx(p.x), y=w2sy(p.y);
+  const c=e.sd==='us'?COL.us:COL.ijn;
+  ctx.save(); ctx.globalAlpha=0.55; ctx.strokeStyle=c; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(x-5,y-5); ctx.lineTo(x+5,y+5); ctx.moveTo(x+5,y-5); ctx.lineTo(x-5,y+5); ctx.stroke();
+  ctx.font='600 9px ui-monospace,Menlo,monospace'; ctx.fillStyle=c; ctx.textAlign='center';
+  ctx.fillText(e.nm.replace(/ \u26D1.*/,'')+' \u2020'+clock(st), x, y+16);
+  ctx.restore();
+}
+function drawLabel(id,t){
+  const e=ent(id), st=shipState(id,t);
+  if(st.gone || e.ty==='air') return;
+  const p=sPos(id,t);
+  const x=w2sx(p.x), y=w2sy(p.y);
+  if(x<-40||x>W+40||y<-40||y>H+40) return;
+  const mult=shipScaleOn?SHIP_MULT:1;
+  const off=Math.max((e.ln/1000)*view.s*mult*0.5, 8)+9;
+  ctx.save(); ctx.globalAlpha=Math.min(st.fade+0.25,1)*0.95;
+  ctx.font='600 10px ui-monospace,Menlo,monospace'; ctx.textAlign='center';
+  ctx.lineWidth=3; ctx.strokeStyle='rgba(5,12,20,0.85)';
+  ctx.strokeText(e.nm, x, y-off);
+  ctx.fillStyle=e.sd==='us'?COL.us:COL.ijn;
+  ctx.fillText(e.nm, x, y-off);
+  ctx.restore();
+}
+
+/* ---------- drawing: weapons & effects ---------- */
+function explosionAt(px,py,age,big){
+  const dur=big?70:35; if(age<0||age>dur) return;
+  const u=age/dur;
+  const kmR=(big?1.05:0.45);
+  if(age<2.6){
+    const r=Math.max((0.10+age*0.10)*kmR*view.s*2.2, 6);
+    const g=ctx.createRadialGradient(px,py,0,px,py,r);
+    g.addColorStop(0,'rgba(255,250,220,0.95)'); g.addColorStop(0.35,'rgba(255,180,80,0.8)'); g.addColorStop(1,'rgba(255,120,30,0)');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(px,py,r,0,TAU); ctx.fill();
+  }
+  const rr=kmR*Math.sqrt(u)*view.s;
+  ctx.strokeStyle='rgba(255,205,150,'+(0.7*(1-u))+')'; ctx.lineWidth=big?2:1.4;
+  ctx.beginPath(); ctx.arc(px,py,Math.max(rr,3),0,TAU); ctx.stroke();
+  const seed=Math.floor(px*13+py*7);
+  for(let i=0;i<6;i++){
+    const a=h32(seed+i*17)*TAU, d=Math.sqrt(u)*kmR*0.5*view.s*(0.4+h32(seed+i*29));
+    const r2=Math.max((0.05+0.12*u)*view.s*(big?1.6:1),2);
+    ctx.fillStyle='rgba(45,48,55,'+(0.5*(1-u))+')';
+    ctx.beginPath(); ctx.arc(px+Math.cos(a)*d, py+Math.sin(a)*d - u*8, r2,0,TAU); ctx.fill();
+  }
+}
+function splashAt(px,py,age){
+  if(age<0||age>5) return; const u=age/5;
+  ctx.strokeStyle='rgba(200,230,255,'+(0.6*(1-u))+')'; ctx.lineWidth=1.2;
+  ctx.beginPath(); ctx.arc(px,py,Math.max(0.12*view.s*u*2,2),0,TAU); ctx.stroke();
+  if(age<1.6){ ctx.fillStyle='rgba(220,240,255,'+(0.7*(1-age/1.6))+')';
+    ctx.beginPath(); ctx.arc(px,py,2.2,0,TAU); ctx.fill(); }
+}
+function fxGunfire(e,t,seed){
+  if(t<e.t0-2) return;
+  const ms=e.ms!==undefined?e.ms:0.35;
+  const maxFlight=25;
+  const k0=Math.max(0, Math.floor((t-e.t0-maxFlight-6)/e.iv));
+  const k1=Math.floor((clamp(t,e.t0,e.t1)-e.t0)/e.iv);
+  for(let k=k0;k<=k1;k++){
+    const lt=e.t0 + k*e.iv + (h32(seed+k*3)-0.5)*e.iv*0.6;
+    if(lt>e.t1||lt>t) continue;
+    if(lt>sinkT(e.a)+20 || lt>sinkT(e.b)+40) continue;
+    const pa=sPos(e.a,lt), pb=sPos(e.b,lt);
+    const ax=w2sx(pa.x), ay=w2sy(pa.y);
+    let tx=pb.x, ty=pb.y;
+    const miss=h32(seed+k*7+1)<ms;
+    if(miss){ tx+= (h32(seed+k*11)-0.5)*0.7; ty+= (h32(seed+k*13)-0.5)*0.7; }
+    const bx=w2sx(tx), by=w2sy(ty);
+    const dist=Math.hypot(tx-pa.x, ty-pa.y);
+    const ft=Math.max(dist/0.8, 2.5);
+    const u=(t-lt)/ft;
+    if(t-lt<1.0){
+      const g=ctx.createRadialGradient(ax,ay,0,ax,ay,9);
+      g.addColorStop(0,'rgba(255,240,190,0.9)'); g.addColorStop(1,'rgba(255,180,60,0)');
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(ax,ay,9,0,TAU); ctx.fill();
+    }
+    if(u>0&&u<1){
+      const u2=Math.max(u-0.08,0);
+      ctx.strokeStyle='rgba(255,215,140,0.85)'; ctx.lineWidth=1.3;
+      ctx.beginPath(); ctx.moveTo(lerp(ax,bx,u2),lerp(ay,by,u2)); ctx.lineTo(lerp(ax,bx,u),lerp(ay,by,u)); ctx.stroke();
+      ctx.fillStyle='rgba(255,235,190,0.95)';
+      ctx.beginPath(); ctx.arc(lerp(ax,bx,u),lerp(ay,by,u),1.5,0,TAU); ctx.fill();
+    } else if(u>=1){
+      const age=t-lt-ft;
+      if(miss) splashAt(bx,by,age);
+      else if(age<2.2){
+        const g=ctx.createRadialGradient(bx,by,0,bx,by,7);
+        g.addColorStop(0,'rgba(255,235,180,'+(0.9*(1-age/2.2))+')'); g.addColorStop(1,'rgba(255,140,50,0)');
+        ctx.fillStyle=g; ctx.beginPath(); ctx.arc(bx,by,7,0,TAU); ctx.fill();
+      }
+    }
+  }
+}
+function fxTorp(e,t,seed){
+  if(t<e.t) return;
+  const n=e.n||1;
+  const pa=sPos(e.a,e.t);
+  for(let i=0;i<n;i++){
+    const hit=e.hit && i===0;
+    const run=e.run*(1+0.06*i);
+    const pb = ent(e.b) ? sPos(e.b, e.t+run) : null;
+    let tx=pb.x, ty=pb.y;
+    const sp=i-(n-1)/2;
+    if(!hit){ tx+=sp*0.45 + (e.hit?0:(h32(seed+i)-0.5)*0.7); ty+=sp*0.45*(h32(seed+i*5)<0.5?1:-1); }
+    const end = hit?1:1.35;
+    const u=clamp((t-e.t)/run, 0, end);
+    const ax=w2sx(pa.x+sp*0.05), ay=w2sy(pa.y+sp*0.05);
+    const bx=w2sx(tx), by=w2sy(ty);
+    const cx2=lerp(ax,bx,u), cy2=lerp(ay,by,u);
+    const fadeOut = (!hit && t> e.t+run*end) ? clamp(1-(t-(e.t+run*end))/25,0,1) : 1;
+    if(fadeOut<=0) continue;
+    ctx.save(); ctx.globalAlpha=fadeOut;
+    ctx.setLineDash([5,5]); ctx.strokeStyle='rgba(191,232,255,0.55)'; ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(cx2,cy2); ctx.stroke(); ctx.setLineDash([]);
+    if(u<end && t<e.t+run*end){
+      ctx.fillStyle='rgba(220,245,255,0.95)';
+      ctx.beginPath(); ctx.arc(cx2,cy2,2,0,TAU); ctx.fill();
+    }
+    ctx.restore();
+    if(hit){
+      const pbNow = sPos(e.b, Math.min(t, e.t+run));
+      if(t>=e.t+run) explosionAt(w2sx(pbNow.x), w2sy(pbNow.y), t-(e.t+run), ent(e.b).ty==='bb'||ent(e.b).ty==='cv');
+    }
+  }
+}
+function fxBomb(e,t){
+  const FALL=8;
+  if(t<e.t) return;
+  const pa=sPos(e.a,e.t);
+  let tx,ty;
+  const pb=sPos(e.b, e.t+FALL);
+  if(e.hit){ tx=pb.x; ty=pb.y; } else { tx=pb.x+(h32(sh(e.a)+e.t)-0.5)*0.9; ty=pb.y+(h32(sh(e.b)+e.t)-0.5)*0.9; }
+  const u=clamp((t-e.t)/FALL,0,1);
+  const x=w2sx(lerp(pa.x,tx,u)), y=w2sy(lerp(pa.y,ty,u));
+  if(u<1){ ctx.fillStyle='rgba(255,240,200,0.9)'; ctx.beginPath(); ctx.arc(x,y,2.6-u*1.2,0,TAU); ctx.fill(); }
+  else {
+    const age=t-e.t-FALL;
+    if(e.hit){ const p2=sPos(e.b, Math.min(t,e.t+FALL)); explosionAt(w2sx(p2.x),w2sy(p2.y),age,false); }
+    else splashAt(w2sx(tx),w2sy(ty),age);
+  }
+}
+function fxLight(e,t){
+  if(t<e.t0||t>e.t1) return;
+  const pa=sPos(e.a,t), pb=sPos(e.b,t);
+  const ax=w2sx(pa.x), ay=w2sy(pa.y), bx=w2sx(pb.x), by=w2sy(pb.y);
+  const dx=bx-ax, dy=by-ay, d=Math.hypot(dx,dy)||1;
+  const px=-dy/d, py=dx/d, wdt=0.35*view.s;
+  const g=ctx.createLinearGradient(ax,ay,bx,by);
+  g.addColorStop(0,'rgba(255,255,230,0.34)'); g.addColorStop(1,'rgba(255,255,230,0.05)');
+  ctx.fillStyle=g;
+  ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(bx+px*wdt,by+py*wdt); ctx.lineTo(bx-px*wdt,by-py*wdt); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='rgba(255,255,240,0.95)'; ctx.beginPath(); ctx.arc(ax,ay,2.5,0,TAU); ctx.fill();
+}
+function fxFlare(e,t){
+  if(t<e.t0||t>e.t1) return;
+  const x=w2sx(e.at[0]), y=w2sy(e.at[1]);
+  const pul=0.75+0.25*Math.sin(t*2.1);
+  const r=1.6*view.s*pul;
+  const g=ctx.createRadialGradient(x,y,0,x,y,r);
+  g.addColorStop(0,'rgba(255,250,215,0.35)'); g.addColorStop(0.3,'rgba(255,240,190,0.14)'); g.addColorStop(1,'rgba(255,240,190,0)');
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,r,0,TAU); ctx.fill();
+  ctx.fillStyle='rgba(255,255,235,0.95)'; ctx.beginPath(); ctx.arc(x,y,2.5,0,TAU); ctx.fill();
+}
+function fxAA(e,t){
+  if(t<e.t0||t>e.t1) return;
+  const tgt=e.sd||'ijn';
+  for(const s of B.ships){
+    if(s.ty!=='air' || s.sd!==tgt) continue;
+    if(t<s.path[0][0] || t>s.path[s.path.length-1][0]) continue;
+    const p=sPos(s.id,t);
+    const bucket=Math.floor(t/1.1);
+    for(let i=0;i<5;i++){
+      const bage=(t/1.1 - bucket);
+      const sd2=sh(s.id)+bucket*17+i*7;
+      const ox=(h32(sd2)-0.5)*1.6, oy=(h32(sd2+3)-0.5)*1.6;
+      const x=w2sx(p.x+ox), y=w2sy(p.y+oy);
+      const r=(2+bage*5);
+      ctx.fillStyle='rgba(60,62,68,'+(0.55*(1-bage))+')';
+      ctx.beginPath(); ctx.arc(x,y,r,0,TAU); ctx.fill();
+      if(bage<0.25 && h32(sd2+9)<0.5){ ctx.fillStyle='rgba(255,230,170,'+(0.8*(1-bage*4))+')';
+        ctx.beginPath(); ctx.arc(x,y,1.8,0,TAU); ctx.fill(); }
+    }
+  }
+}
+function fxExplode(e,t){
+  if(t<e.t) return;
+  let x,y;
+  if(e.s){ const p=sPos(e.s, e.t); x=w2sx(p.x); y=w2sy(p.y); }
+  else { x=w2sx(e.at[0]); y=w2sy(e.at[1]); }
+  explosionAt(x,y,t-e.t,e.big);
+}
+
+/* ---------- background chart ---------- */
+function drawChart(t){
+  ctx.fillStyle=COL.grid?'#081420':'#081420';
+  ctx.fillRect(0,0,W,H);
+  const g=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*0.7);
+  g.addColorStop(0,'#0c1e30'); g.addColorStop(1,'#071220');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // grid every 2 km
+  ctx.strokeStyle='rgba(30,70,105,0.28)'; ctx.lineWidth=1;
+  const step=2;
+  const x0=Math.floor((view.cx - W/2/view.s)/step)*step;
+  const x1=view.cx + W/2/view.s;
+  for(let x=x0;x<=x1;x+=step){ const sx=w2sx(x); ctx.beginPath(); ctx.moveTo(sx,0); ctx.lineTo(sx,H); ctx.stroke(); }
+  const y0=Math.floor((view.cy - H/2/view.s)/step)*step;
+  const y1=view.cy + H/2/view.s;
+  for(let y=y0;y<=y1;y+=step){ const sy=w2sy(y); ctx.beginPath(); ctx.moveTo(0,sy); ctx.lineTo(W,sy); ctx.stroke(); }
+  // land
+  for(const ld of B.land){
+    ctx.beginPath();
+    ld.pts.forEach((p,i)=>{ const x=w2sx(p[0]), y=w2sy(p[1]); i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
+    ctx.closePath();
+    ctx.fillStyle=COL.land; ctx.fill();
+    ctx.strokeStyle=COL.landEdge; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.strokeStyle='rgba(120,180,220,0.14)'; ctx.lineWidth=5; ctx.stroke();
+    if(ld.nm){ ctx.font='700 10px ui-monospace,Menlo,monospace'; ctx.fillStyle='rgba(160,175,140,0.8)';
+      ctx.textAlign='center'; ctx.fillText(ld.nm, w2sx(ld.lx), w2sy(ld.ly)); }
+  }
+  if(!B.land.length){
+    ctx.font='700 10px ui-monospace,Menlo,monospace'; ctx.fillStyle='rgba(124,147,168,0.55)'; ctx.textAlign='center';
+    ctx.fillText('OPEN OCEAN \u00B7 260 NM NORTHEAST OF GUADALCANAL', W/2, H-84);
+  }
+  // north arrow + scale bar
+  ctx.save(); ctx.translate(16,26);
+  ctx.strokeStyle='rgba(200,215,230,0.6)'; ctx.fillStyle='rgba(200,215,230,0.75)'; ctx.lineWidth=1.4;
+  ctx.beginPath(); ctx.moveTo(0,10); ctx.lineTo(0,-8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0,-12); ctx.lineTo(-4,-4); ctx.lineTo(4,-4); ctx.closePath(); ctx.fill();
+  ctx.font='700 9px ui-monospace,Menlo,monospace'; ctx.textAlign='center'; ctx.fillText('N',0,22);
+  ctx.restore();
+  let km=1; while(km*view.s<70) km*=2; while(km*view.s>220) km/=2;
+  const bw2=km*view.s, bx0=14, by0=H-16;
+  ctx.strokeStyle='rgba(200,215,230,0.6)'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(bx0,by0); ctx.lineTo(bx0+bw2,by0); ctx.moveTo(bx0,by0-4); ctx.lineTo(bx0,by0+4);
+  ctx.moveTo(bx0+bw2,by0-4); ctx.lineTo(bx0+bw2,by0+4); ctx.stroke();
+  ctx.font='600 9px ui-monospace,Menlo,monospace'; ctx.fillStyle='rgba(200,215,230,0.7)'; ctx.textAlign='left';
+  ctx.fillText(km+' km', bx0+bw2+6, by0+3);
+}
+function clock(t){
+  const [h,m]=B.t0;
+  let sec=h*3600+m*60+Math.floor(t*(B.ck||1));
+  const day=Math.floor(sec/86400); sec%=86400;
+  const hh=String(Math.floor(sec/3600)).padStart(2,'0');
+  const mm=String(Math.floor(sec%3600/60)).padStart(2,'0');
+  return hh+':'+mm;
+}
+
+/* ---------- main draw ---------- */
+function draw(){
+  const t=simT;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  drawChart(t);
+  // effect layers under ships
+  B.tl.forEach((e,i)=>{ if(e.k==='light') fxLight(e,t); if(e.k==='flare') fxFlare(e,t); });
+  for(const s of B.ships){ if(s.ty!=='air'){ const st=shipState(s.id,t); if(!st.gone) drawWake(s.id, sPos(s.id,t), s, st, t); } }
+  B.tl.forEach((e,i)=>{ if(e.k==='tp') fxTorp(e,t,sh(B.id+'t'+i)); });
+  for(const s of B.ships) drawShip(s.id,t);
+  B.tl.forEach((e,i)=>{
+    if(e.k==='gf') fxGunfire(e,t,sh(B.id+'g'+i));
+    else if(e.k==='bomb') fxBomb(e,t);
+    else if(e.k==='aa') fxAA(e,t);
+    else if(e.k==='ex') fxExplode(e,t);
+  });
+  for(const s of B.ships) drawLabel(s.id,t);
+  drawSelection(t);
+  $('clock').firstChild.nodeValue=clock(t);
+}
+
+/* ---------- logs ---------- */
+function rebuildLog(){
+  const el=$('log');
+  let n=0;
+  for(const L of logs){ if(L.t<=simT) n++; else break; }
+  if(n===logShown) return;
+  logShown=n;
+  let html='';
+  for(let i=0;i<n;i++){
+    const L=logs[i];
+    html+='<div class="ev'+(L.cls?' '+L.cls:'')+'"><span class="t">'+clock(L.t)+'</span>'+L.tx+'</div>';
+  }
+  el.innerHTML=html || '<div class="ev"><p>Press ▶ to begin the replay.</p></div>';
+  el.scrollTop=el.scrollHeight;
+}
+
+/* ---------- battle loading & UI ---------- */
+function loadBattle(b){
+  B=b;
+  B.map={}; for(const s of B.ships) B.map[s.id]=s;
+  idx={sink:{}, burns:{}};
+  logs=[];
+  for(const e of B.tl){
+    if(e.k==='sink'){ idx.sink[e.s]=e.t; logs.push({t:e.t, tx:'<b>'+B.map[e.s].nm.replace(/ \u26D1.*/,'')+'</b> goes down.', cls:'sk'}); }
+    if(e.k==='burn'){ (idx.burns[e.s]=idx.burns[e.s]||[]).push(e); }
+    if(e.k==='an'){ logs.push({t:e.t, tx:e.tx}); }
+  }
+  logs.sort((a,b2)=>a.t-b2.t);
+  simT=0; playing=false; logShown=-1; cacheT=-1; posCache.clear();
+  $('play').textContent='▶';
+  view.cx=B.view.x; view.cy=B.view.y; view.s=Math.min(W/B.view.w, H/(B.view.w*0.72));
+  B.fitS=view.s;
+  camA=null; savedView=null; mIdx=0;
+  hideShipCard(); $('moment').classList.remove('on');
+  $('scrub').max=B.dur; $('scrub').value=0;
+  document.querySelector('#battleTitle .n').textContent=B.nm;
+  document.querySelector('#battleTitle .dt').textContent=B.dt;
+  const nUS=B.ships.filter(s=>s.sd==='us').length, nJ=B.ships.filter(s=>s.sd==='ijn').length;
+  document.querySelector('#info .forces').textContent='USN/ALLIES: '+nUS+' units \u00B7 IJN: '+nJ+' units \u00B7 replay \u2248 '+Math.round(B.dur/B.ts)+'s';
+  document.querySelector('#info .blurb').textContent=B.blurb;
+  const tk=$('ticks'); tk.innerHTML='';
+  for(const e of B.tl){
+    if(e.k==='an'||e.k==='sink'){
+      const d=document.createElement('div');
+      d.className='tick '+(e.k==='sink'?'sk':'an');
+      d.style.left=(e.t/B.dur*100)+'%';
+      tk.appendChild(d);
+    }
+  }
+  document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('on', el.dataset.id===B.id));
+  rebuildLog(); draw();
+}
+function buildTabs(){
+  const tb=$('tabs');
+  for(const b of BATTLES){
+    const el=document.createElement('button');
+    el.className='tab'; el.dataset.id=b.id;
+    el.innerHTML=b.nm.split(' \u2014 ')[0]+'<span class="d">'+b.dt.replace('Night of ','').replace('Morning of ','')+'</span>';
+    el.onclick=()=>loadBattle(b);
+    tb.appendChild(el);
+  }
+}
+
+/* ---------- controls ---------- */
+$('play').onclick=()=>{
+  if($('moment').classList.contains('on')){ resumeMoment(); return; }
+  if(simT>=B.dur){ simT=0; logShown=-1; resetMoments(); }
+  playing=!playing; $('play').textContent=playing?'❚❚':'▶';
+  $('hint').style.opacity=0;
+};
+$('restart').onclick=()=>{ simT=0; logShown=-1; mIdx=0; camA=null; savedView=null;
+  $('moment').classList.remove('on'); playing=true; $('play').textContent='❚❚'; };
+const SPEEDS=[1,2,4,8,0.5];
+$('speed').onclick=()=>{ const i=(SPEEDS.indexOf(speed)+1)%SPEEDS.length; speed=SPEEDS[i]; $('speed').textContent=(speed+'×').replace('0.5','½'); };
+$('zin').onclick=()=>{ view.s*=1.35; };
+$('zout').onclick=()=>{ view.s/=1.35; };
+$('scale').onclick=()=>{ shipScaleOn=!shipScaleOn; $('scale').textContent=shipScaleOn?'ships ×7':'ships ×1 (true)'; };
+$('scrub').addEventListener('input',ev=>{
+  simT=+ev.target.value; playing=false; $('play').textContent='▶';
+  logShown=-1; camA=null;
+  $('moment').classList.remove('on'); savedView=null;
+  resetMoments();
+});
+window.addEventListener('keydown',ev=>{ if(ev.code==='Space'){ ev.preventDefault(); $('play').click(); } });
+
+/* pan / zoom: mouse + touch */
+let ptrs=new Map(), lastPinch=0, multiGesture=false;
+cv.addEventListener('touchstart',ev=>ev.preventDefault(),{passive:false});
+cv.addEventListener('touchmove',ev=>ev.preventDefault(),{passive:false});
+cv.addEventListener('pointerdown',ev=>{ camA=null; cv.setPointerCapture(ev.pointerId);
+  ptrs.set(ev.pointerId,{x:ev.clientX,y:ev.clientY,dist:0});
+  if(ptrs.size>1) multiGesture=true;
+  cv.classList.add('drag'); });
+cv.addEventListener('pointermove',ev=>{
+  if(!ptrs.has(ev.pointerId)) return;
+  const p=ptrs.get(ev.pointerId);
+  p.dist+=Math.hypot(ev.clientX-p.x, ev.clientY-p.y);
+  if(ptrs.size===1){
+    view.cx-=(ev.clientX-p.x)/view.s; view.cy+=(ev.clientY-p.y)/view.s;
+  } else if(ptrs.size===2){
+    const arr=[...ptrs.values()];
+    const other= arr[0]===p?arr[1]:arr[0];
+    const d0=Math.hypot(p.x-other.x,p.y-other.y);
+    const d1=Math.hypot(ev.clientX-other.x,ev.clientY-other.y);
+    if(d0>0) view.s=clamp(view.s*(d1/d0),4,600);
+  }
+  p.x=ev.clientX; p.y=ev.clientY;
+});
+const endPtr=ev=>{
+  const p=ptrs.get(ev.pointerId);
+  if(p && p.dist<7 && ptrs.size===1 && !multiGesture){
+    const r=cv.getBoundingClientRect();
+    const hit=entityAt(ev.clientX-r.left, ev.clientY-r.top);
+    if(hit){ selId=hit; showShipCard(hit); }
+    else hideShipCard();
+  }
+  ptrs.delete(ev.pointerId);
+  if(!ptrs.size){ cv.classList.remove('drag'); multiGesture=false; }
+};
+cv.addEventListener('pointerup',endPtr); cv.addEventListener('pointercancel',endPtr);
+cv.addEventListener('wheel',ev=>{
+  ev.preventDefault(); camA=null;
+  const f=Math.exp(-ev.deltaY*0.0016);
+  const r=cv.getBoundingClientRect();
+  const mx=ev.clientX-r.left, my=ev.clientY-r.top;
+  const wx=view.cx+(mx-W/2)/view.s, wy=view.cy+(H/2-my)/view.s;
+  view.s=clamp(view.s*f,4,600);
+  view.cx=wx-(mx-W/2)/view.s; view.cy=wy+(my-H/2)/view.s;
+},{passive:false});
+
+/* ---------- loop ---------- */
+function frame(ts){
+  if(!lastFrame) lastFrame=ts;
+  const dt=Math.min((ts-lastFrame)/1000, 0.1); lastFrame=ts;
+  if(playing){
+    simT+=dt*B.ts*speed;
+    const M=momentsFor();
+    if(mIdx<M.length && simT>=M[mIdx].t){ fireMoment(M[mIdx]); mIdx++; }
+    if(simT>=B.dur){ simT=B.dur; playing=false; $('play').textContent='▶'; }
+    $('scrub').value=simT;
+  }
+  camStep(performance.now());
+  draw(); rebuildLog();
+  requestAnimationFrame(frame);
+}
+/* ============ SHIP DATABASE (tap to inspect) ============ */
+const CLS={
+ takao:{n:"Takao-class heavy cruiser",s:"15,500 t · 10×8-in · 16×24-in torpedo tubes · 35 kn"},
+ aobaC:{n:"Aoba-class heavy cruiser",s:"9,000 t · 6×8-in · 8 torpedo tubes · 34 kn"},
+ furuC:{n:"Furutaka-class heavy cruiser",s:"9,150 t · 6×8-in · 8 torpedo tubes · 34 kn"},
+ tenryuC:{n:"Tenryū-class light cruiser",s:"3,950 t · 4×5.5-in · 6 torpedo tubes · 33 kn"},
+ yubariC:{n:"Experimental light cruiser",s:"3,140 t · 6×5.5-in · 4 torpedo tubes · 35 kn"},
+ kongo:{n:"Kongō-class fast battleship",s:"36,600 t · 8×14-in · 30 kn · British-designed, 1913"},
+ nagaraC:{n:"Nagara-class light cruiser",s:"5,570 t · 7×5.5-in · 8 torpedo tubes · 36 kn"},
+ sendaiC:{n:"Sendai-class light cruiser",s:"5,200 t · 7×5.5-in · 8 torpedo tubes · 35 kn"},
+ fubukiC:{n:"Fubuki-class \u201CSpecial Type\u201D destroyer",s:"2,080 t · 6×5-in · 9×24-in torpedo tubes · 38 kn"},
+ akatC:{n:"Akatsuki-class destroyer",s:"2,090 t · 6×5-in · 9×24-in torpedo tubes · 38 kn"},
+ shira:{n:"Shiratsuyu-class destroyer",s:"1,690 t · 5×5-in · 8×24-in torpedo tubes · 34 kn"},
+ kageroC:{n:"Kagerō-class destroyer",s:"2,030 t · 6×5-in · 8×24-in torpedo tubes · 35 kn"},
+ yugumo:{n:"Yūgumo-class destroyer",s:"2,080 t · 6×5-in · 8×24-in torpedo tubes · 35 kn"},
+ akizuki:{n:"Akizuki-class anti-aircraft destroyer",s:"2,700 t · 8×3.9-in DP · 4 torpedo tubes · 33 kn"},
+ county:{n:"County-class heavy cruiser (Royal Australian Navy)",s:"9,850 t · 8×8-in · 31 kn"},
+ nhamp:{n:"Northampton-class heavy cruiser",s:"9,050 t · 9×8-in · 32 kn"},
+ norl:{n:"New Orleans-class heavy cruiser",s:"9,950 t · 9×8-in · 32 kn"},
+ portC:{n:"Portland-class heavy cruiser",s:"10,260 t · 9×8-in · 32 kn"},
+ pensaC:{n:"Pensacola-class heavy cruiser",s:"9,100 t · 10×8-in · 32 kn"},
+ brook:{n:"Brooklyn/St. Louis-class light cruiser",s:"9,770 t · 15×6-in · 32 kn"},
+ atlC:{n:"Atlanta-class anti-aircraft light cruiser",s:"6,720 t · 16×5-in DP · 8 torpedo tubes · 33 kn"},
+ york:{n:"Yorktown-class fleet carrier",s:"19,800 t · ~90 aircraft · 32 kn"},
+ nc:{n:"North Carolina-class battleship",s:"36,600 t · 9×16-in · 28 kn"},
+ sodakC:{n:"South Dakota-class battleship",s:"38,000 t · 9×16-in · 27 kn"},
+ bagC:{n:"Bagley-class destroyer",s:"1,500 t · 4×5-in · 16 torpedo tubes · 38 kn"},
+ bens:{n:"Benson/Gleaves-class destroyer",s:"1,620 t · 4×5-in · 5–10 torpedo tubes · 37 kn"},
+ simsC:{n:"Sims-class destroyer",s:"1,570 t · 4×5-in · 8 torpedo tubes · 35 kn"},
+ mahan:{n:"Mahan-class destroyer",s:"1,500 t · 5×5-in · 12 torpedo tubes · 36 kn"},
+ benhC:{n:"Benham-class destroyer",s:"1,500 t · 4×5-in · 16 torpedo tubes · 38 kn"},
+ grid:{n:"Gridley-class destroyer",s:"1,590 t · 4×5-in · 16 torpedo tubes · 42 kn"},
+ fletC:{n:"Fletcher-class destroyer",s:"2,050 t · 5×5-in · 10 torpedo tubes · 36 kn"},
+ val:{n:"Aichi D3A2 \u201CVal\u201D dive bombers",s:"250-kg bomb · fixed landing gear · 70° dive"},
+ kate:{n:"Nakajima B5N2 \u201CKate\u201D torpedo bombers",s:"Type 91 aerial torpedo · low, slow attack run"},
+ sbd:{n:"Douglas SBD Dauntless dive bombers",s:"1,000-lb bomb · 70° dive · the ship-killer of the Pacific war"},
+ tbf:{n:"Grumman TBF Avenger torpedo bombers",s:"Mk 13 aerial torpedo · new type, replacing the Devastator"},
+ b17C:{n:"Boeing B-17E Flying Fortresses",s:"Pattern bombing from ~14,000 ft · Espiritu Santo, 560 miles out"},
+ zeroC:{n:"Mitsubishi A6M Zero fighters",s:"Flying 300 miles from Buin · minutes of loiter fuel over Savo"}};
+const INFO={
+ chokai:{c:'takao',n:"Vice Admiral Mikawa\u2019s flagship. Led the column through the whole action; the only serious damage Japan took at Savo was a U.S. salvo into her chart room."},
+ aoba:{c:'aobaC',n:"Second in Mikawa\u2019s column. Her searchlights and guns helped destroy the northern cruiser group."},
+ kako:{c:'furuC',n:"Fired torpedoes and shells through both phases at Savo \u2014 then was sunk the next morning by submarine S-44 on the way home, Japan\u2019s only ship loss of the operation."},
+ kinugasa:{c:'aobaC',n:"Fourth in column; her gunfire helped wreck Canberra and Vincennes."},
+ furutaka:{c:'furuC',n:"Followed a phantom contact and swung inside Savo, accidentally splitting Mikawa\u2019s force into the two prongs that bracketed the northern group."},
+ tenryu:{c:'tenryuC',n:"Elderly light cruiser of the western prong; torpedoed Vincennes and raked Quincy from close aboard."},
+ yubari:{c:'yubariC',n:"One-off prototype cruiser; her searchlights pinned the northern group while her guns worked over Vincennes."},
+ canberra:{c:'county',n:"Australian heavy cruiser leading the southern patrol. Hit over twenty times in the opening minutes before firing a shot; abandoned and scuttled after dawn."},
+ chicago:{c:'nhamp',n:"Took a torpedo in the bow, then steamed west chasing a false contact \u2014 without warning the northern group that the enemy was among them. Her captain\u2019s conduct ended his career."},
+ patterson:{c:'bagC',n:"The only ship that reacted in time \u2014 her broadcast \u201CWarning! Warning! Strange ships entering harbor!\u201D came as the torpedoes were already running."},
+ bagley:{c:'bagC',n:"Southern-group destroyer; got off a half-salvo of torpedoes at the column, all misses."},
+ vincennes:{c:'norl',n:"Flagship of the northern patrol, caught at cruising stations between two firing lines; two torpedoes and some seventy shells put her down within the hour."},
+ quincy:{c:'norl',n:"Fought hardest of the doomed northern group \u2014 her gunners, firing from a burning ship, hit Chōkai\u2019s chart room a few feet from Admiral Mikawa. Sank with her captain."},
+ astoria:{c:'norl',n:"Her captain, woken mid-action, briefly ordered cease-fire believing they were shooting at friends. Burned through the night and sank after noon."},
+ blue:{c:'bagC',n:"Radar picket west of Savo. Her SC radar and lookouts missed Mikawa\u2019s column passing a mile away \u2014 the failure that made the ambush possible."},
+ rtalbot:{c:'bagC',n:"Eastern radar picket; missed the approach, then was mauled by the retiring western column and escaped into a rain squall."},
+ farenholt:{c:'bens',n:"Lead destroyer thrown out of position by Scott\u2019s countermarch; hit by shells from her own cruiser line while racing to regain station."},
+ duncan:{c:'bens',n:"Her radar team charged her alone at Gotō\u2019s cruisers between the two battle lines. Hit by both sides, burning end to end; sank the next day."},
+ laffey1:{c:'bens',n:"Held her place in the countermarch and worked over Aoba with 5-inch fire at short range. A month later, at First Guadalcanal, she would not be so lucky."},
+ sanfran1:{c:'norl',n:"Scott\u2019s flagship. Her older SC radar was kept off for fear of betraying the force \u2014 leaving the admiral blinder than his own cruisers."},
+ boise:{c:'brook',n:"Her light-cruiser rapid fire chewed up the Japanese line \u2014 until a salvo detonated in her forward magazines. Seawater flooding through the shell holes saved her."},
+ slc:{c:'pensaC',n:"Deliberately steered between the burning Boise and the enemy, taking hits to shield her \u2014 one of the night\u2019s cleanest pieces of seamanship."},
+ helena1:{c:'brook',n:"Her new SG surface radar saw Gotō first, at 27,000 yards, and her \u201Copen fire\u201D query started the battle. The SG set was the real American advantage."},
+ buchanan:{c:'bens',n:"Rear destroyer; put torpedoes at Furutaka and gunfire into Fubuki."},
+ aoba2:{c:'aobaC',n:"Gotō\u2019s flagship, smothered by some forty hits in the opening minutes. The admiral fell mortally wounded, convinced friendly ships were firing on him by mistake."},
+ furutaka2:{c:'furuC',n:"Turned out of line to shield the flagship and paid for it \u2014 her own loaded torpedo tubes were set ablaze, drawing every American director. Sank before dawn."},
+ kinugasa2:{c:'aobaC',n:"Kept her head, dueled Boise and Salt Lake City, landed the salvo that nearly destroyed Boise, and escaped almost untouched."},
+ fubuki:{c:'fubukiC',n:"Name-ship of the revolutionary 1928 class; caught close aboard the American line and destroyed in minutes."},
+ hatsuyuki:{c:'fubukiC',n:"Escaped up the western side of the action with the surviving cruisers."},
+ hornet:{c:'york',n:"Launched the Doolittle Raid; fought at Midway. At Santa Cruz she absorbed three bombs, two suicide crashes, and four torpedoes before Japanese destroyers finished her \u2014 the last U.S. fleet carrier ever lost."},
+ northampton1:{c:'nhamp',n:"Took the dead carrier under tow at four knots and nearly got her clear \u2014 until the third strike arrived. Would meet her own end five weeks later at Tassafaronga."},
+ pensacola1:{c:'pensaC',n:"Ring escort; her AA battery contributed to the wall of flak over the task force."},
+ sandiego:{c:'atlC',n:"Purpose-built AA cruiser \u2014 sixteen 5-inch guns firing the new proximity-fuzed shells that were just reaching the fleet."},
+ juneau1:{c:'atlC',n:"Her massed 5-inch battery made her one of the most valuable ships in the screen against aircraft \u2014 a role that would not save her at Guadalcanal three weeks later."},
+ morris:{c:'simsC',n:"Plane-guard destroyer; later came alongside the burning carrier to fight fires with her own hoses."},
+ anderson:{c:'simsC',n:"Screen destroyer; at the end she was ordered to sink Hornet with gunfire and torpedoes \u2014 and the carrier still would not go down."},
+ russell:{c:'simsC',n:"Took off hundreds of Hornet\u2019s crew during the abandonment."},
+ val1:{c:'val',n:"First division of Lieutenant Takahashi\u2019s dive bombers from Shōkaku \u2014 veterans of Pearl Harbor and Coral Sea. Their 70-degree dives bracketed Hornet within ninety seconds."},
+ val2:{c:'val',n:"Second Val division. One pilot, his aircraft crippled by flak, deliberately flew into Hornet\u2019s island."},
+ kate1:{c:'kate',n:"Torpedo bombers attacking from the port bow \u2014 one arm of a deliberate \u201Canvil\u201D so that whichever way the carrier turned, she showed her side to someone."},
+ kate2:{c:'kate',n:"The starboard arm of the anvil. Their two Type 91 hits in the engine rooms stopped Hornet dead \u2014 the fatal damage of the battle."},
+ cushing:{c:'mahan',n:"Led Callaghan\u2019s column; her sudden turn to avoid Yūdachi concertinaed the entire American line. Wrecked by gunfire, she burned out and sank the next afternoon."},
+ laffey2:{c:'bens',n:"Passed so close under Hiei\u2019s bow that the battleship could not depress her guns; her 20-mm fire swept Hiei\u2019s bridge and wounded Admiral Abe. Torpedoed and blown apart minutes later."},
+ sterett:{c:'benhC',n:"Fought both a battleship and a destroyer in the space of ten minutes, put torpedoes into Yūdachi, and limped out with her rear guns wrecked."},
+ obannon:{c:'fletC',n:"New Fletcher-class boat; hammered Hiei from so close her torpedoes may have run under the battleship. Would become the most decorated U.S. destroyer of the war."},
+ atlanta:{c:'atlC',n:"Rear Admiral Norman Scott\u2019s flagship. Pinned by searchlight, wrecked by a Long Lance and by San Francisco\u2019s guns in the smoke \u2014 Scott was killed on her bridge. Scuttled that evening."},
+ sanfran2:{c:'norl',n:"Callaghan\u2019s flagship; traded salvoes with Hiei at 2,500 yards. The admiral, his staff, and Captain Young were killed on the flag bridge. She survived 45 hits and steamed home."},
+ portland:{c:'portC',n:"A torpedo mangled her stern so she could only steam in circles \u2014 and on each circle her forward turrets fired at Hiei, then wrecked Yūdachi at dawn."},
+ helena2:{c:'brook',n:"Best radar in the force, again. Her gunfire wrecked Akatsuki; she came through nearly untouched and led the survivors out."},
+ juneau2:{c:'atlC',n:"Torpedoed and forced out of the fight; the next morning submarine I-26\u2019s torpedo detonated her magazines. Ten of nearly 700 men survived \u2014 among the lost, the five Sullivan brothers."},
+ aaronward:{c:'bens',n:"Rear-division destroyer; shot at by both sides, hit nine times, and towed clear the next day."},
+ barton:{c:'bens',n:"Seven days out of the East Coast. Forced to stop to avoid collision, she took two torpedoes and vanished in seconds \u2014 one of the fastest sinkings of the war."},
+ monssen:{c:'bens',n:"Illuminated by star shell, she was smothered by thirty-seven hits and burned out. Her wreck lies in Ironbottom Sound."},
+ fletcher1:{c:'fletC',n:"Last in the American line and newest ship in it; fought through the melee and emerged without a scratch."},
+ hiei:{c:'kongo',n:"Abe\u2019s flagship, loaded with bombardment shells for Henderson Field. Point-blank cruiser fire wrecked her steering and superstructure; Henderson\u2019s aircraft bombed her all the next day \u2014 the first Japanese battleship lost in the war."},
+ kirishima1:{c:'kongo',n:"Hiei\u2019s sister; fired on San Francisco, took a single hit, and retired \u2014 to return three nights later and meet Washington."},
+ nagara1:{c:'nagaraC',n:"Abe\u2019s screen leader; directed the destroyer melee from the middle of the crossfire."},
+ akatsuki:{c:'akatC',n:"Snapped on the searchlight that pinned Atlanta \u2014 and drew the concentrated fire of half the American line. Destroyed within about four minutes."},
+ inazuma:{c:'akatC',n:"Fired torpedoes at the American van and survived the melee."},
+ yudachi:{c:'shira',n:"Charged alone through the middle of the American column, torpedoing as she went \u2014 then was wrecked at dawn by the circling Portland. Her aggression became legend on both sides."},
+ amatsukaze:{c:'kageroC',n:"Torpedoed Barton and shot up Juneau, then wandered under San Francisco\u2019s guns and barely escaped, steering by hand."},
+ murasame:{c:'shira',n:"Screen destroyer; traded fire in the melee and retired with the force."},
+ teruzuki:{c:'akizuki',n:"Brand-new AA destroyer fighting her first surface action; helped batter Cushing and Laffey."},
+ walke:{c:'simsC',n:"Led Lee\u2019s screen. A Long Lance blew off her bow; as she went down her own depth charges detonated among the swimmers."},
+ benham:{c:'benhC',n:"Her bow was blown off by a torpedo; she limped away at five knots and foundered the next evening."},
+ preston:{c:'mahan',n:"Nagara\u2019s gunfire wrecked her in minutes; she went down with her captain and 116 men."},
+ gwin:{c:'bens',n:"Hit in an engine room by shellfire; the only screen destroyer able to steam away under her own power."},
+ washington:{c:'nc',n:"Lee\u2019s flagship and the night\u2019s executioner: tracking by radar, unseen, she put nine 16-inch hits into Kirishima in seven minutes \u2014 the only battleship-versus-battleship radar kill in history."},
+ southdakota:{c:'sodakC',n:"A chained electrical failure left her blind mid-battle; silhouetted by burning destroyers, she took 26 topside hits. Her armor held \u2014 and her ordeal absorbed every Japanese eye while Washington aimed."},
+ sendai:{c:'sendaiC',n:"Led the trailing group that shadowed Lee past Savo; Washington\u2019s opening radar salvoes drove her off behind smoke."},
+ shikinami:{c:'fubukiC',n:"Sendai\u2019s consort in the shadowing group."},
+ ayanami:{c:'fubukiC',n:"Swept alone around the south side of Savo and shot up Lee\u2019s screen \u2014 then was wrecked by the combined fire of the American line. Scuttled before midnight."},
+ uranami:{c:'fubukiC',n:"Ayanami\u2019s partner on the sweep; escaped and rescued her survivors."},
+ nagara2:{c:'nagaraC',n:"Her gun line and torpedoes destroyed the American destroyer screen in about fifteen minutes."},
+ atago:{c:'takao',n:"Kondō\u2019s flagship. Her searchlight pinned South Dakota at 5,000 yards \u2014 the illumination that opened the main event and, unknowingly, let Washington aim in the dark."},
+ takao:{c:'takao',n:"Followed Atago in hammering South Dakota\u2019s upperworks; both cruisers escaped Washington\u2019s attention almost entirely."},
+ kirishima2:{c:'kongo',n:"Kondō\u2019s bombardment ship. Nine 16-inch hits in seven minutes left her rudder jammed and burning; she capsized northwest of Savo at 03:25 \u2014 sunk by another battleship\u2019s guns."},
+ fletcher2:{c:'fletC',n:"Rear destroyer; her radar-directed torpedo salvo was the only coherent American torpedo attack of the night. All missed astern."},
+ perkins:{c:'mahan',n:"Van destroyer; fired torpedoes on Cole\u2019s order and retired unhit."},
+ maury:{c:'grid',n:"Fastest class of American destroyer; put her fish in the water and came through untouched."},
+ drayton:{c:'mahan',n:"Van destroyer; two torpedoes and a few salvoes, then hard evasion."},
+ minneapolis:{c:'norl',n:"Wright\u2019s flagship. Fired the first salvoes \u2014 then two Long Lances folded her bow down like a scoop. Rebuilt, she served to the end of the war."},
+ neworleans:{c:'norl',n:"Ran onto a torpedo that detonated her forward magazines: everything ahead of turret two \u2014 120 feet of ship \u2014 was blown off. She backed away and survived."},
+ pensacola2:{c:'pensaC',n:"Hauling out past the cripples, she took a torpedo that ignited her fuel tanks and killed 125 men. Repairs took a year."},
+ honolulu:{c:'brook',n:"Rang up 30 knots and combed the torpedo wakes \u2014 the only American cruiser to come through the night untouched."},
+ northampton2:{c:'nhamp',n:"Last in line; two Long Lances opened her port side and she went down off Doma Cove \u2014 the fourth cruiser felled by cargo destroyers half her size."},
+ takanami:{c:'yugumo',n:"Tanaka\u2019s picket, closest to the enemy. Every American gun found her almost at once; her lonely destruction fixed the U.S. line\u2019s position for every other Japanese captain."},
+ naganami:{c:'yugumo',n:"Tanaka\u2019s flagship. Held fire, reversed course along the coast, and directed the torpedo counterstroke that wrecked four cruisers without losing another ship."},
+ kuroshio:{c:'kageroC',n:"Supply-run destroyer; dumped her drums and added her spread to the forty-four Long Lances."},
+ oyashio:{c:'kageroC',n:"Fired eight torpedoes at the gun flashes; hits credited on the cruiser line."},
+ kagero2:{c:'kageroC',n:"Name-ship of her class; fired on the run-in past Savo."},
+ makinami:{c:'yugumo',n:"Rear of Tanaka\u2019s column on the supply run."},
+ suzukaze:{c:'shira',n:"Screened the transport unit and joined the torpedo attack."},
+ kawakaze:{c:'shira',n:"Her spread is credited with the hit that doomed Northampton."},
+ hieiE:{c:'kongo',n:"Crippled in the night action \u2014 steering gone, superstructure burned out. She spends this day as the campaign\u2019s object lesson: a battleship in daylight within reach of Henderson Field. Four aerial torpedoes and repeated bomb hits later, she is scuttled at dusk \u2014 the first battleship Japan loses in the war."},
+ yukikaze:{c:'kageroC',n:"Takes Abe\u2019s flag aboard at 08:15 and stands by all day under the strikes. \u201CLucky Yukikaze\u201D will survive every major battle of the Pacific war \u2014 one of only two Japanese destroyers of her generation afloat at the end."},
+ teruzuki2:{c:'akizuki',n:"The AA destroyer from the night action, now doing the work she was designed for \u2014 her 3.9-inch batteries are most of the flak over Hiei. Comes alongside at dusk to take off the crew."},
+ shigure:{c:'shira',n:"Outer escort. Like Yukikaze she becomes one of the navy\u2019s legendary survivors \u2014 \u201Cthe indestructible Shigure\u201D of the Solomons campaigns still to come."},
+ zerocap:{c:'zeroC',n:"Fighters staging 300 miles from Buin can spend only minutes over Savo before fuel forces them home. Japan\u2019s nearest true airfield is simply too far away \u2014 which is the whole strategic geometry of the campaign in one fact."},
+ sbdA:{c:'sbd',n:"Marine scout-bombers of VMSB-142, first off Henderson\u2019s strip at dawn. The field is so close that crews fly multiple sorties before lunch."},
+ tbfA:{c:'tbf',n:"Torpedo 8\u2019s land-based detachment \u2014 the squadron annihilated at Midway, rebuilt with Avengers. Their fish, dropped from a runway fifteen miles away, do what carrier planes did to Prince of Wales."},
+ b17:{c:'b17C',n:"Army heavy bombers from Espiritu Santo. Fifty-six bombs from 14,000 feet score exactly one hit \u2014 a running argument between the services about whether level bombers can hit ships. They mostly cannot."},
+ sbdB:{c:'sbd',n:"Enterprise\u2019s dive bombers, flown ashore to operate from Henderson while their damaged carrier stands off \u2014 the \u201CBuzzard Patrol.\u201D"},
+ tbfB:{c:'tbf',n:"Enterprise\u2019s Avengers, shuttling from Henderson\u2019s strip. A carrier air group killing a battleship without its carrier ever coming in sight of her."},
+ sbdC:{c:'sbd',n:"The afternoon relay \u2014 by now pilots are flying their third and fourth sorties of the day against the same target."},
+ tbfC:{c:'tbf',n:"Their early-afternoon torpedo is Hiei\u2019s fourth \u2014 the one that ends the counter-flooding arithmetic below decks."}};
+
+/* ============ DIRECTOR MODE — critical moments ============ */
+const MOMENTS={
+ savo:[
+  {t:475,s:'blue',z:2.6,ti:"The picket line fails",tx:"Blue\u2019s early SC radar performs poorly against land clutter, and her lookouts are watching the wrong arc. Mikawa\u2019s seven cruisers pass barely a mile away \u2014 close enough to hear \u2014 and no alarm is raised. Every disaster of the next hour flows from this minute: surprise, not gunnery, is what kills fleets at night."},
+  {t:1035,s:'canberra',z:2.6,ti:"Ambush at point-blank range",tx:"Canberra takes over twenty hits in under five minutes, before her guns are even loaded. The Japanese have trained for exactly this: superb night optics, flashless powder, and the 24-inch Long Lance torpedo \u2014 a weapon the Allies do not yet believe exists. The southern group is destroyed without ever effectively firing back."},
+  {t:1520,s:'vincennes',z:2.2,ti:"Bracketed in the dark",tx:"Furutaka\u2019s accidental turn has split Mikawa\u2019s force into two prongs \u2014 and by luck they now lie on either side of the northern cruisers. Vincennes, Quincy and Astoria, still at cruising stations and unwarned by Chicago, are caught between two firing lines when the searchlights snap on. It is less a battle than an execution."},
+  {t:2630,s:'chokai',z:2.4,ti:"Mikawa turns away",tx:"The transports \u2014 the entire point of the Allied landing \u2014 lie helpless a few miles east. But Mikawa\u2019s column is scattered, his torpedoes are expended, and he believes American carriers will catch him at dawn (he doesn\u2019t know Fletcher has already withdrawn them). His retreat is the Allies\u2019 only mercy tonight, and Japanese officers will argue about it for the rest of their lives."}],
+ esperance:[
+  {t:1010,s:'helena1',z:2.6,ti:"The SG radar sees first",tx:"Helena\u2019s centimetric SG set \u2014 brand new \u2014 tracks Gotō at 27,000 yards while the Japanese lookouts see nothing. But Scott flies his flag on San Francisco, whose older radar he distrusts and has ordered off. The information exists in the American line; it just isn\u2019t reaching the admiral. Radar is only as good as the flagship carrying it."},
+  {t:1310,s:'aoba2',z:2.4,ti:"Crossing the T",tx:"Scott\u2019s column lies broadside across the head of Gotō\u2019s line: every American gun bears, while only the Japanese lead ships can reply. Gotō, expecting friendly ships, holds fire as Aoba is smothered. It is the textbook-perfect position admirals dream of \u2014 achieved here as much by accident of the countermarch as by design."},
+  {t:1570,s:'duncan',z:2.8,ti:"Duncan between the lines",tx:"Charging alone on her own radar initiative, Duncan is now inside the crossfire \u2014 and in 1942 there is no reliable way to tell friend from foe at night. She is hit by Japanese and American shells alike. The identification problem will haunt every night action of this campaign; tonight it kills a destroyer."},
+  {t:2160,s:'boise',z:2.6,ti:"Boise\u2019s magazines",tx:"Kinugasa\u2019s 8-inch salvo detonates in Boise\u2019s forward magazines \u2014 the blow that vaporizes ships. She survives only because seawater flooding through her own shell holes drowns the fires. A hundred men die below. Victory reports will call Cape Esperance a rout; the margin was actually this thin."}],
+ santacruz:[
+  {t:790,s:'val1',z:2.2,ti:"The Vals push over",tx:"From 12,000 feet, Takahashi\u2019s dive bombers wing over into 70-degree dives \u2014 the last strike Japan\u2019s pre-war elite will ever fly together. The ring formation around Hornet is the fleet\u2019s new answer: every escort\u2019s 5-inch, 40-mm and 20-mm guns layered over the carrier. The next two minutes are a race between flak and geometry."},
+  {t:1190,s:'hornet',z:2.4,ti:"The anvil",tx:"Kates bore in low from both bows at once. Whichever way Hornet turns, she must show her broadside to one group \u2014 that is the whole point of the anvil, and it cannot be out-maneuvered, only shot down. Two Type 91 torpedoes strike the engineering spaces. A carrier without power cannot make wind, launch, or even steer: these are the mortal hits."},
+  {t:2710,s:'northampton1',z:2.6,ti:"The tow",tx:"Northampton drags 20,000 tons of dead carrier at four knots \u2014 a full day from safety, under a sky Japan controls. The U.S. Navy will not abandon a capital ship while any chance remains; Japan\u2019s doctrine is to finish cripples. Both doctrines are about to collide with the third strike now inbound."},
+  {t:3420,s:'hornet',z:2.4,ti:"A victory Japan cannot afford",tx:"Hornet absorbs nine American torpedoes and hundreds of shells at the end and still floats \u2014 Japanese destroyers finally sink her after midnight. Japan holds the field, but 99 aircraft and dozens of irreplaceable veteran aircrew are gone. America builds pilots and Essex-class carriers by the score; Japan cannot replace either. Santa Cruz is where the carrier war\u2019s arithmetic turns final."}],
+ first:[
+  {t:445,s:'cushing',z:2.4,ti:"The formations interpenetrate",tx:"Cushing swings hard to avoid Yūdachi and the whole single-file column concertinas behind her. Callaghan \u2014 senior to Scott by a few days, with no night-fighting experience and his best radar buried mid-column \u2014 has issued no battle plan. The two fleets are now physically inside each other in the dark: whatever happens next will be a brawl, not a battle."},
+  {t:635,s:'atlanta',z:2.8,ti:"Atlanta\u2019s ordeal",tx:"Akatsuki\u2019s searchlight pins Atlanta at 1,600 yards and half of both fleets fire at once. A Long Lance breaks her back; 14-inch shells sweep the bridge, killing Rear Admiral Norman Scott \u2014 the victor of Cape Esperance. Minutes later San Francisco\u2019s guns rake her by mistake in the smoke. Friendly fire is not an aberration tonight; it is the nature of the melee."},
+  {t:790,s:'laffey2',z:3.0,ti:"Laffey under the battleship\u2019s bow",tx:"Laffey passes so close under Hiei\u2019s stem that a collision is nearly ordered \u2014 and the battleship\u2019s 14-inch guns cannot depress far enough to touch her. The destroyer\u2019s 20-mm fire scythes across Hiei\u2019s bridge, wounding Admiral Abe himself. For a few seconds the smallest ship in the line is untouchable against the largest \u2014 then she clears the bow, and the torpedoes find her."},
+  {t:910,s:'sanfran2',z:2.6,ti:"Point-blank battleship duel",tx:"San Francisco and Hiei hammer each other at 2,500 yards \u2014 pistol range for capital ships. Callaghan and his whole staff die on the flag bridge. But Hiei\u2019s magazines are stacked with thin-walled bombardment shells meant for Henderson Field\u2019s runways, not armor-piercing rounds; it is why the cruiser survives the battleship. The bombardment mission itself is what saves the American ships."},
+  {t:1710,s:'hiei',z:2.2,ti:"Abe turns back",tx:"His flagship crippled, his admiral wounded, his formation shattered, Abe cancels the bombardment and orders withdrawal. Strategically, this \u2014 not the sinkings \u2014 is the American victory: Henderson Field\u2019s aircraft survive the night, and at dawn they own the sky over the crippled Hiei. Callaghan and Scott\u2019s force was wrecked, but it bought exactly what it was spent for."}],
+ hieiday:[
+  {t:45,s:'sbdA',z:2.2,ti:"Fifteen miles from the airfield",tx:"Every night battle of this campaign was fought on a timetable set by a single fact: a Japanese warship caught in daylight within range of Henderson Field dies. Hiei is now that ship. The strikes take off, bomb, land, rearm, and are back over her in under an hour \u2014 an unsinkable aircraft carrier parked exactly where the campaign is being decided."},
+  {t:695,s:'yukikaze',z:2.8,ti:"Abe hauls down his flag",tx:"Abe crosses to Yukikaze with his surviving staff. To Yamamoto the unforgivable sin is not losing Hiei but abandoning the mission \u2014 the bombardment that turned back. Abe is retired within months, and the lesson his peers absorb is perverse: better to press on recklessly than be seen to retreat. That instinct will feed the doomed runs down the Slot all through 1943."},
+  {t:1665,s:'tbfB',z:2.2,ti:"The Buzzard Patrol",tx:"Enterprise \u2014 herself half-repaired and hiding to the south \u2014 has flown her air group ashore to fight from Henderson\u2019s strip. Carrier squadrons on a land runway: the two kinds of air power are blurring together, and it multiplies Cactus striking weight on exactly the day it matters. The torpedoes killing this battleship come from a carrier that never comes within two hundred miles of her."},
+  {t:4110,s:'hieiE',z:2.4,ti:"First of her kind",tx:"Laid down in 1911 under British tutelage, the Emperor\u2019s favorite review ship, rebuilt twice \u2014 and killed by single-engine aircraft while unable to steer. She is the first battleship Japan has ever lost. Her sister Kirishima returns to these same waters in forty-eight hours and is destroyed by Washington\u2019s radar-laid guns. Two wrecks, a few miles apart, delivering the same verdict twice in one week."}],
+ second:[
+  {t:1440,s:'washington',z:2.4,ti:"Fighting by radar plot",tx:"Washington\u2019s 16-inch guns open fire on a target no one aboard has seen \u2014 laid entirely by SG radar and the plot. Willis Lee is the fleet\u2019s foremost student of radar gunnery; he fights from the plotting room\u2019s glowing screens, not the bridge wings. Three months after Savo, this is the U.S. Navy finally fighting the night battle it was built to fight."},
+  {t:2410,s:'walke',z:2.4,ti:"The screen is annihilated",tx:"In about fifteen minutes Ayanami and Nagara\u2019s group wreck all four of Lee\u2019s destroyers \u2014 Preston and Walke sinking, Benham and Gwin crippled. Lee\u2019s screen was improvised, four ships from four divisions chosen by fuel state. He does not turn back: the two battleships press on alone into the strait. Everything now rides on them."},
+  {t:2770,s:'southdakota',z:2.6,ti:"South Dakota goes dark",tx:"A chained electrical failure \u2014 a locked-in breaker cascading through overloaded circuits \u2014 kills South Dakota\u2019s radars, radios and gun directors in one stroke. A 44,000-ton battleship is suddenly as blind as a 1942 ship without radar ever was. The lesson writes itself into every future warship: redundancy is armor."},
+  {t:4180,s:'kirishima2',z:2.6,ti:"Seven minutes at 8,400 yards",tx:"While every Japanese searchlight and gun fixes on the silhouetted South Dakota, Washington has been tracking Kirishima by radar, unseen, for a quarter hour. Lee gives the word: nine 16-inch hits and some forty 5-inch in seven minutes. It is the only radar-directed battleship kill in history \u2014 and the proof that the night now belongs to whoever owns the electromagnetic spectrum."},
+  {t:4960,s:'washington',z:2.0,ti:"The crisis passes",tx:"Kondō retires; the bombardment never happens; the transports coming behind him will be beached and burned in daylight. Washington stands northwest alone, deliberately drawing torpedo fire away from the crippled South Dakota. This night is the hinge of the campaign \u2014 within weeks Tokyo begins planning the evacuation of Guadalcanal."}],
+ tassafaronga:[
+  {t:265,s:'minneapolis',z:2.4,ti:"Four minutes\u2019 hesitation",tx:"Radar has given Wright a perfect ambush: Tanaka\u2019s column at 23,000 yards, unaware. Commander Cole asks to fire torpedoes while the geometry is ideal. Wright \u2014 two days in command, second-guessing the ranges \u2014 takes four minutes to say yes. By then the targets have passed abeam and the American fish must chase from astern. Every one misses."},
+  {t:740,s:'takanami',z:2.8,ti:"Takanami\u2019s sacrifice",tx:"Every American gun converges on the nearest radar pip \u2014 the picket Takanami, which is destroyed almost immediately. But radar-directed gunnery has a flaw tonight: everyone shoots the same obvious target, and the muzzle flashes fix the American line\u2019s position precisely for every other Japanese captain, who remain untouched and unseen."},
+  {t:870,s:'naganami',z:2.4,ti:"Forty-four Long Lances",tx:"Tanaka\u2019s captains do not turn toward the enemy or open fire \u2014 flashes would betray them. They reverse course along the shore, aim at the American gun flashes, and put forty-four 24-inch torpedoes in the water. It is Japanese night doctrine distilled: the torpedo is the main battery, and the gun is only a lure."},
+  {t:1220,s:'minneapolis',z:2.4,ti:"The price of disbelief",tx:"Two torpedoes fold Minneapolis\u2019s bow; New Orleans loses everything forward of turret two; Pensacola and Northampton follow. Eighteen months into the war, U.S. intelligence still refuses to credit a torpedo with the Long Lance\u2019s range and warhead \u2014 so captains keep fighting inside its envelope. Four cruisers wrecked by cargo-laden destroyers is the tuition for that lesson."}]};
+
+/* ---------- director engine ---------- */
+let directorOn=true, mIdx=0, savedView=null, camA=null;
+function camTo(to,dur){ camA={f:{cx:view.cx,cy:view.cy,s:view.s}, t:to, s0:performance.now(), d:dur||900}; }
+function camStep(now){
+  if(!camA) return;
+  let u=(now-camA.s0)/camA.d;
+  if(u>=1){ view.cx=camA.t.cx; view.cy=camA.t.cy; view.s=camA.t.s; camA=null; return; }
+  u=u<0.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+  view.cx=lerp(camA.f.cx,camA.t.cx,u); view.cy=lerp(camA.f.cy,camA.t.cy,u); view.s=lerp(camA.f.s,camA.t.s,u);
+}
+function momentsFor(){ return (directorOn && MOMENTS[B.id])||[]; }
+function resetMoments(){ const M=momentsFor(); mIdx=0; while(mIdx<M.length && M[mIdx].t<=simT) mIdx++; }
+function fireMoment(m){
+  playing=false; $('play').textContent='▶';
+  simT=m.t; $('scrub').value=simT;
+  savedView={cx:view.cx,cy:view.cy,s:view.s};
+  const p=pathPos(ent(m.s).path, m.t);
+  camTo({cx:p.x, cy:p.y, s:clamp(B.fitS*m.z, 8, 320)}, 1100);
+  const el=$('moment');
+  el.querySelector('h3').textContent=clock(m.t)+' — '+m.ti;
+  el.querySelector('p').textContent=m.tx;
+  el.classList.add('on');
+}
+function resumeMoment(){
+  $('moment').classList.remove('on');
+  if(savedView){ camTo(savedView, 900); savedView=null; }
+  playing=true; $('play').textContent='❚❚';
+}
+$('mgo').onclick=resumeMoment;
+$('moff').onclick=()=>{ directorOn=false; $('director').textContent='cine ○'; resumeMoment(); };
+$('director').onclick=()=>{
+  directorOn=!directorOn;
+  $('director').textContent=directorOn?'cine ●':'cine ○';
+  if(!directorOn && $('moment').classList.contains('on')) resumeMoment();
+  resetMoments();
+};
+
+/* ---------- tap to inspect ---------- */
+let selId=null;
+function shipScreenRadius(e,t){
+  if(e.ty==='air') return 26;
+  const mult=shipScaleOn?SHIP_MULT:1;
+  return Math.max((e.ln/1000)*view.s*mult*0.55, 14);
+}
+function entityAt(mx,my){
+  let best=null, bestD=1e9;
+  for(const s of B.ships){
+    const st=shipState(s.id,simT);
+    let p;
+    if(st.gone) p=pathPos(s.path, sinkT(s.id));
+    else{
+      if(s.ty==='air' && (simT<s.path[0][0]||simT>s.path[s.path.length-1][0])) continue;
+      p=sPos(s.id,simT);
+    }
+    const d=Math.hypot(w2sx(p.x)-mx, w2sy(p.y)-my);
+    const r=st.gone?18:shipScreenRadius(s,simT);
+    if(d<r+8 && d<bestD){ best=s.id; bestD=d; }
+  }
+  return best;
+}
+function showShipCard(id){
+  const e=ent(id), inf=INFO[id]||{}, c=CLS[inf.c];
+  const el=$('shipcard');
+  const flag=(e.nm.match(/\u2691\s*(.*)$/)||[])[1];
+  const base=e.nm.replace(/\s*\u2691.*/,'');
+  el.querySelector('h4').innerHTML=base+(flag?' <span class="flag">⚑ FLAGSHIP'+(flag.trim()?' — ADM. '+flag.trim().toUpperCase():'')+'</span>':'');
+  el.querySelector('h4').style.color=e.sd==='us'?'var(--usn)':'var(--ijn)';
+  el.querySelector('.cls').textContent=(e.sd==='us'?'USN/ALLIES · ':'IJN · ')+(c?c.n:'');
+  el.querySelector('.spec').textContent=c?c.s:'';
+  el.querySelector('.note').textContent=inf.n||'';
+  const f=el.querySelector('.fate'), st=sinkT(id);
+  if(st!==Infinity){ f.textContent='✕ LOST THIS ACTION — '+clock(st); f.className='fate sk'; }
+  else if(e.ty==='air'){ f.textContent=''; f.className='fate'; }
+  else { f.textContent='SURVIVED THIS ACTION'; f.className='fate ok'; }
+  el.classList.add('on');
+}
+function hideShipCard(){ selId=null; $('shipcard').classList.remove('on'); }
+$('scx').onclick=hideShipCard;
+function drawSelection(t){
+  if(!selId) return;
+  const e=ent(selId), st=shipState(selId,t);
+  const p=st.gone?pathPos(e.path,sinkT(selId)):sPos(selId,t);
+  const x=w2sx(p.x), y=w2sy(p.y);
+  const r=(st.gone?18:shipScreenRadius(e,t))+5+Math.sin(performance.now()/300)*2;
+  ctx.save();
+  ctx.strokeStyle='rgba(255,207,125,0.9)'; ctx.lineWidth=1.6; ctx.setLineDash([6,5]);
+  ctx.beginPath(); ctx.arc(x,y,r,0,TAU); ctx.stroke();
+  ctx.restore();
+}
+
+
+resize();
+buildTabs();
+loadBattle(BATTLES[0]);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
